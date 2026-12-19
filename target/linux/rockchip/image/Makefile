@@ -63,13 +63,6 @@ define Build/pine64-bin
 	dd if="$(STAGING_DIR_IMAGE)"/$(SOC)-trust.bin of="$@" seek=24576 conv=notrunc
 endef
 
-# Both flash paths share the published RKdev U-Boot loader.
-define Build/bq3588c-gpt
-	python3 -B ./bq3588c-image.py "$@" "$(IMAGE_KERNEL)" \
-		"$(KDIR)/image-$(firstword $(DEVICE_DTS)).dtb" "$(IMAGE_ROOTFS)" \
-		"$(CONFIG_TARGET_KERNEL_PARTSIZE)" "$(CONFIG_TARGET_ROOTFS_PARTSIZE)"
-endef
-
 ### Devices ###
 define Device/Default
   PROFILES := Default
