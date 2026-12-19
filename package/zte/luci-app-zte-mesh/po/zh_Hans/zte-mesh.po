@@ -1,0 +1,37 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh_Hans\n"
+
+msgid "ZTE Mesh AC"
+msgstr "ZTE Mesh 组网"
+
+msgid "Multi-AP & ZTE 1905.1 controller"
+msgstr "多 AP 与中兴 1905.1 有线 AC 控制器"
+
+msgid "Mesh service disabled"
+msgstr "Mesh 服务未启用"
+
+msgid "Waiting for zte-meshd controller"
+msgstr "正在等待 zte-meshd 控制器就绪"
+
+msgid "Role"
+msgstr "当前角色"
+
+msgid "Online Nodes"
+msgstr "在线节点"
+
+msgid "Mesh Clients"
+msgstr "在线终端"
+
+msgid "Primary SSID"
+msgstr "主 Wi-Fi 名称"
+
+msgid "Protocols"
+msgstr "协议栈"
+
+msgid "Pairing"
+msgstr "配对窗口"
+
+msgid "Mesh Nodes"
+msgstr "子节点列表"

@@ -1,0 +1,136 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh_Hans\n"
+
+msgid "ZX279133 NPU"
+msgstr "ZX279133 NPU 硬件加速"
+
+msgid "ZFP V4.0 hardware offload & QoS engine"
+msgstr "ZFP V4.0 硬件卸载与智能 QoS 引擎"
+
+msgid "NPU hardware offload engine offline"
+msgstr "NPU 硬件卸载引擎未就绪"
+
+msgid "HW Flows"
+msgstr "硬件流表"
+
+msgid "ZCAM / DDR"
+msgstr "ZCAM / DDR 分布"
+
+msgid "Offload Throughput"
+msgstr "NPU 卸载吞吐"
+
+msgid "NPU SQM"
+msgstr "NPU 智能 SQM"
+
+msgid "BTTL SEC"
+msgstr "BTTL 硬件加解密"
+
+msgid "Accelerators"
+msgstr "硬件特性"
+
+msgid "SoC Temp"
+msgstr "芯片温度"
+
+msgid "Firmware Slot"
+msgstr "运行槽位"
+
+msgid "ZX279133 NPU Hardware Acceleration"
+msgstr "ZX279133 NPU 硬件加速与引擎状态"
+
+msgid "ZFP V4.0 Active"
+msgstr "ZFP V4.0 运行中"
+
+msgid "NPU Offline"
+msgstr "NPU 未就绪"
+
+msgid "Flowtable HW"
+msgstr "硬件流表卸载"
+
+msgid "Slot"
+msgstr "槽位"
+
+msgid "Hardware Offload Flows"
+msgstr "硬件加速流表"
+
+msgid "NPU Offload Traffic"
+msgstr "NPU 卸载流量"
+
+msgid "HW Counter"
+msgstr "硬件计数"
+
+msgid "Flow Stat"
+msgstr "流表统计"
+
+msgid "Cumulative"
+msgstr "累计"
+
+msgid "Active Flow Stats"
+msgstr "活跃流统计"
+
+msgid "NPU QoS / Smart SQM"
+msgstr "NPU QoS / 智能 SQM"
+
+msgid "Active (Smart SQM v5)"
+msgstr "已开启（智能 SQM v5）"
+
+msgid "8Q Passthrough"
+msgstr "8 队列直通"
+
+msgid "Idle"
+msgstr "空闲"
+
+msgid "ON"
+msgstr "已启用"
+
+msgid "PASS"
+msgstr "直通"
+
+msgid "Shapers"
+msgstr "整形器"
+
+msgid "Caps"
+msgstr "限速规则"
+
+msgid "MAC Limits"
+msgstr "终端限速"
+
+msgid "Hardware 8-queue DRR/SP ready"
+msgstr "硬件 8 队列 DRR/SP 调度就绪"
+
+msgid "Hardware Crypto Engine"
+msgstr "硬件加解密引擎"
+
+msgid "Software"
+msgstr "软件模式"
+
+msgid "SW"
+msgstr "软件"
+
+msgid "algs"
+msgstr "种算法"
+
+msgid "Depth"
+msgstr "队列深度"
+
+msgid "Sessions"
+msgstr "会话槽位"
+
+msgid "SoC PVT & Frequency"
+msgstr "芯片温度与主频"
+
+msgid "Hot"
+msgstr "高温"
+
+msgid "Normal"
+msgstr "正常"
+
+msgid "NPU Smart SQM"
+msgstr "NPU 智能 SQM"
+
+msgid "ZTE Mesh AC"
+msgstr "ZTE Mesh 组网"
+
+msgid "Firmware Slots"
+msgstr "双固件槽位"

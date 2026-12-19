@@ -1,0 +1,134 @@
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "ZX279133 NPU"
+msgstr ""
+
+msgid "ZFP V4.0 hardware offload & QoS engine"
+msgstr ""
+
+msgid "NPU hardware offload engine offline"
+msgstr ""
+
+msgid "HW Flows"
+msgstr ""
+
+msgid "ZCAM / DDR"
+msgstr ""
+
+msgid "Offload Throughput"
+msgstr ""
+
+msgid "NPU SQM"
+msgstr ""
+
+msgid "BTTL SEC"
+msgstr ""
+
+msgid "Accelerators"
+msgstr ""
+
+msgid "SoC Temp"
+msgstr ""
+
+msgid "Firmware Slot"
+msgstr ""
+
+msgid "ZX279133 NPU Hardware Acceleration"
+msgstr ""
+
+msgid "ZFP V4.0 Active"
+msgstr ""
+
+msgid "NPU Offline"
+msgstr ""
+
+msgid "Flowtable HW"
+msgstr ""
+
+msgid "Slot"
+msgstr ""
+
+msgid "Hardware Offload Flows"
+msgstr ""
+
+msgid "NPU Offload Traffic"
+msgstr ""
+
+msgid "HW Counter"
+msgstr ""
+
+msgid "Flow Stat"
+msgstr ""
+
+msgid "Cumulative"
+msgstr ""
+
+msgid "Active Flow Stats"
+msgstr ""
+
+msgid "NPU QoS / Smart SQM"
+msgstr ""
+
+msgid "Active (Smart SQM v5)"
+msgstr ""
+
+msgid "8Q Passthrough"
+msgstr ""
+
+msgid "Idle"
+msgstr ""
+
+msgid "ON"
+msgstr ""
+
+msgid "PASS"
+msgstr ""
+
+msgid "Shapers"
+msgstr ""
+
+msgid "Caps"
+msgstr ""
+
+msgid "MAC Limits"
+msgstr ""
+
+msgid "Hardware 8-queue DRR/SP ready"
+msgstr ""
+
+msgid "Hardware Crypto Engine"
+msgstr ""
+
+msgid "Software"
+msgstr ""
+
+msgid "SW"
+msgstr ""
+
+msgid "algs"
+msgstr ""
+
+msgid "Depth"
+msgstr ""
+
+msgid "Sessions"
+msgstr ""
+
+msgid "SoC PVT & Frequency"
+msgstr ""
+
+msgid "Hot"
+msgstr ""
+
+msgid "Normal"
+msgstr ""
+
+msgid "NPU Smart SQM"
+msgstr ""
+
+msgid "ZTE Mesh AC"
+msgstr ""
+
+msgid "Firmware Slots"
+msgstr ""

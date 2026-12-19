@@ -1,0 +1,5 @@
+#!/bin/sh
+if [ -x /usr/sbin/zte-npu-stat ]; then
+	exec /usr/sbin/zte-npu-stat --cpuusage
+fi
+top -n1 | awk '/^CPU:/ {printf "CPU: %d%%\n", 100 - $8; exit}'

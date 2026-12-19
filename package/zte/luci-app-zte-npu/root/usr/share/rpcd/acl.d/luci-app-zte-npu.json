@@ -1,0 +1,12 @@
+{
+	"luci-app-zte-npu": {
+		"description": "Read-only ZX279133/ZX279132 NPU hardware acceleration telemetry for LuCI Status Overview",
+		"read": {
+			"ubus": {
+				"luci.zte_npu": [
+					"status"
+				]
+			}
+		}
+	}
+}

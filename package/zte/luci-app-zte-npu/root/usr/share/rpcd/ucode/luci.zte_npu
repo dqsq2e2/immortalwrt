@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: GPL-2.0-only
+'use strict';
+
+import { popen } from 'fs';
+
+function read_npu_stat() {
+	let p = popen('/usr/sbin/zte-npu-stat --json', 'r');
+	if (!p)
+		return { available: false, error: 'zte-npu-stat unavailable' };
+	let raw = p.read('all');
+	p.close();
+	if (!raw || !length(raw))
+		return { available: false, error: 'empty telemetry response' };
+	let obj = null;
+	try {
+		obj = json(raw);
+	} catch (e) {
+		obj = null;
+	}
+	if (type(obj) != 'object')
+		return { available: false, error: 'invalid telemetry JSON' };
+	return obj;
+}
+
+return {
+	'luci.zte_npu': {
+		status: {
+			call: read_npu_stat
+		}
+	}
+};

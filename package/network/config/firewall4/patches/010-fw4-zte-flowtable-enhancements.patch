@@ -1,0 +1,139 @@
+From: zx279133-unified
+Subject: [PATCH] firewall4: ZTE NPU flowtable, multicast exclusion, per-device HW probe & tcpcca
+
+1. Resolve macvlan and implicit dotted VLAN subinterfaces to their lower
+   physical devices in resolve_lower_devices().
+2. Exclude IPv4/IPv6 multicast traffic from inet flowtable offload so
+   routed multicast (IPTV / IPv6 multicast) is not hijacked by flowtable.
+3. When combined hardware flowtable probing fails (e.g. software-only PPP,
+   WireGuard or TUN interfaces mixed with hardware ports), probe candidate
+   devices individually so hardware offload stays active on supported ports.
+4. Support firewall.@defaults[0].tcpcca for selecting kernel TCP congestion
+   control (cubic/bbr) on reload.
+
+diff --git a/root/usr/share/firewall4/templates/ruleset.uc b/root/usr/share/firewall4/templates/ruleset.uc
+index 18d8670..3d51622 100644
+--- a/root/usr/share/firewall4/templates/ruleset.uc
++++ b/root/usr/share/firewall4/templates/ruleset.uc
+@@ -142,7 +142,8 @@ table inet fw4 {
+ 		type filter hook forward priority filter; policy {{ fw4.forward_policy(true) }};
+ 
+ {% if (length(flowtable_devices) > 0): %}
+-		meta l4proto { tcp, udp } flow offload @ft;
++		meta nfproto ipv4 meta l4proto { tcp, udp } ip daddr != 224.0.0.0/4 flow offload @ft;
++		meta nfproto ipv6 meta l4proto { tcp, udp } ip6 daddr != ff00::/8 flow offload @ft;
+ {% endif %}
+ {% fw4.includes('chain-prepend', 'forward') %}
+ 		ct state established,related accept comment "!fw4: Handle forwarded flows"
+diff --git a/root/usr/share/ucode/fw4.uc b/root/usr/share/ucode/fw4.uc
+index a2407dc..baf46ac 100644
+--- a/root/usr/share/ucode/fw4.uc
++++ b/root/usr/share/ucode/fw4.uc
+@@ -478,18 +478,28 @@ function resolve_lower_devices(devstatus, devname, use_prefix) {
+ 	let devs = [];
+ 
+ 	if (dir) {
+-		let devtype = devstatus[devname]?.devtype ??
+-			match(fs.readfile(`/sys/class/net/${devname}/uevent`), /DEVTYPE=([^\n]+)/)?.[1];
++		let st = devstatus ? devstatus[devname] : null;
++		let devtype = (st?.type == 'macvlan')
++			? 'macvlan'
++			: ((st?.type in [ 'VLAN', '8021q', '8021ad' ])
++				? 'vlan'
++				: (st?.devtype ??
++				   match(fs.readfile(`/sys/class/net/${devname}/uevent`), /DEVTYPE=([^\n]+)/)?.[1] ??
++				   (match(devname, /^.+\.[0-9]+$/) ? 'vlan' : null)));
+ 
+ 		switch (devtype) {
+ 		case 'vlan':
+ 		case 'bridge':
++		case 'macvlan':
+ 			let e;
+ 
+ 			while ((e = dir.read()) != null)
+ 				if (index(e, "lower_") === 0)
+ 					push(devs, ...resolve_lower_devices(devstatus, substr(e, 6), use_prefix));
+ 
++			if (!length(devs) && devtype == 'vlan')
++				push(devs, ...resolve_offload_port(devname, use_prefix));
++
+ 			break;
+ 
+ 		default:
+@@ -618,10 +628,19 @@ return {
+ 
+ 		// the same devices serve a hardware flowtable: the software path
+ 		// takes the flows the hardware does not
+-		if (probe_hw !== false && this.default_option("flow_offloading_hw") &&
+-		    length(devices) && !nft_try_hw_offload(devices)) {
+-			this.warn('Hardware flow offloading unavailable, falling back to software offloading');
+-			this.state.defaults.flow_offloading_hw = false;
++		if (probe_hw !== false && this.default_option("flow_offloading_hw") && length(devices)) {
++			if (!nft_try_hw_offload(devices)) {
++				let hw_devices = filter(devices,
++					device => nft_try_hw_offload([device]));
++
++				if (length(hw_devices) && nft_try_hw_offload(hw_devices)) {
++					devices = hw_devices;
++				}
++				else {
++					this.warn('Hardware flow offloading unavailable, falling back to software offloading');
++					this.state.defaults.flow_offloading_hw = false;
++				}
++			}
+ 		}
+ 
+ 		return devices;
+@@ -1007,6 +1026,8 @@ return {
+ 
+ 
+ 		if (use_statefile) {
++			this.apply_tcpcca();
++
+ 			let fd = fs.open(STATEFILE, "w");
+ 
+ 			if (fd) {
+@@ -2234,6 +2255,7 @@ return {
+ 			tcp_syncookies: [ "bool", null, UNSUPPORTED ],
+ 			tcp_ecn: [ "int", null, UNSUPPORTED ],
+ 			tcp_window_scaling: [ "bool", null, UNSUPPORTED ],
++			tcpcca: [ "identifier", "cubic" ],
+ 
+ 			accept_redirects: [ "bool", null, UNSUPPORTED ],
+ 			accept_source_route: [ "bool", null, UNSUPPORTED ],
+@@ -2265,6 +2287,35 @@ return {
+ 		this.state.defaults = defs;
+ 	},
+ 
++	apply_tcpcca: function() {
++		let tcpcca = this.state.defaults?.tcpcca;
++		if (!tcpcca)
++			return;
++
++		let avail_raw = fs.readfile("/proc/sys/net/ipv4/tcp_available_congestion_control");
++		let cur_raw = fs.readfile("/proc/sys/net/ipv4/tcp_congestion_control");
++		let avail = avail_raw ? split(trim(avail_raw), /\s+/) : [];
++		let cur = cur_raw ? trim(cur_raw) : null;
++
++		if (!(tcpcca in avail)) {
++			this.warn("TCP congestion control '%s' is not available in kernel", tcpcca);
++			return;
++		}
++
++		if (cur != tcpcca) {
++			let fd = fs.open("/proc/sys/net/ipv4/tcp_congestion_control", "w");
++			if (fd) {
++				let ok = fd.write(`${tcpcca}\n`);
++				let closed = fd.close();
++				if (ok === null || !closed)
++					this.warn("Unable to set TCP congestion control to '%s': %s", tcpcca, fs.error());
++			}
++			else {
++				this.warn("Unable to open TCP congestion control sysctl: %s", fs.error());
++			}
++		}
++	},
++
+ 	parse_zone: function(data) {
+ 		let policy_def = (!data[".name"] && data.type == "zone")
+ 			? "drop"

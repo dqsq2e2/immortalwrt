@@ -1,0 +1,12 @@
+{
+	"vantage-tile-mesh": {
+		"description": "Vantage dashboard: ZTE Mesh AC tile (vantage.tile.mesh status, read-only)",
+		"read": {
+			"ubus": {
+				"vantage.tile.mesh": [
+					"status"
+				]
+			}
+		}
+	}
+}

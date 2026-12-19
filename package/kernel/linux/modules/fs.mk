@@ -103,7 +103,8 @@ define KernelPackage/fs-smbfs-common
   KCONFIG:=\
 	CONFIG_SMBFS
   FILES:= \
-	$(LINUX_DIR)/fs/smb/common/cifs_md4.ko
+	$(LINUX_DIR)/fs/smb/common/cifs_md4.ko \
+	$(if $(call kernel_patchver_ge,7.3),$(LINUX_DIR)/fs/smb/common/smb_compress.ko)
 endef
 
 define KernelPackage/fs-smbfs-common/description

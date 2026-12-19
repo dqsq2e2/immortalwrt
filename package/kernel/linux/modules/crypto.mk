@@ -82,8 +82,8 @@ define KernelPackage/crypto-blake2b
   TITLE:=Support for BLAKE2b cryptographic hash function (RFC 7693)
   DEPENDS:=+kmod-crypto-hash
   KCONFIG:=CONFIG_CRYPTO_BLAKE2B
-  FILES:=$(LINUX_DIR)/crypto/blake2b_generic.ko
-  AUTOLOAD:=$(call AutoLoad,09,blake2b_generic)
+  FILES:=$(if $(call kernel_patchver_ge,7.3),$(LINUX_DIR)/lib/crypto/libblake2b.ko $(LINUX_DIR)/crypto/blake2b.ko,$(LINUX_DIR)/crypto/blake2b_generic.ko)
+  AUTOLOAD:=$(call AutoLoad,09,$(if $(call kernel_patchver_ge,7.3),libblake2b blake2b,blake2b_generic))
   $(call AddDepends/crypto)
 endef
 
@@ -347,11 +347,12 @@ define KernelPackage/crypto-ghash
   TITLE:=GHASH digest CryptoAPI module
   DEPENDS:=+kmod-crypto-gf128 +kmod-crypto-hash
   KCONFIG:= \
-	CONFIG_CRYPTO_GHASH \
-	CONFIG_CRYPTO_GHASH_ARM_CE \
-	CONFIG_CRYPTO_GHASH_ARM64_CE
-  FILES:=$(LINUX_DIR)/crypto/ghash-generic.ko
-  AUTOLOAD:=$(call AutoLoad,09,ghash-generic)
+	CONFIG_CRYPTO_LIB_GF128HASH@ge7.3 \
+	CONFIG_CRYPTO_GHASH@lt7.3 \
+	CONFIG_CRYPTO_GHASH_ARM_CE@lt7.3 \
+	CONFIG_CRYPTO_GHASH_ARM64_CE@lt7.3
+  FILES:=$(if $(call kernel_patchver_ge,7.3),$(LINUX_DIR)/lib/crypto/libgf128hash.ko,$(LINUX_DIR)/crypto/ghash-generic.ko)
+  AUTOLOAD:=$(call AutoLoad,09,$(if $(call kernel_patchver_ge,7.3),libgf128hash,ghash-generic))
   $(call AddDepends/crypto)
 endef
 
@@ -826,8 +827,8 @@ define KernelPackage/crypto-sha3
   TITLE:=SHA3 digest CryptoAPI module
   DEPENDS:=+kmod-crypto-hash
   KCONFIG:= CONFIG_CRYPTO_SHA3
-  FILES:=$(LINUX_DIR)/crypto/sha3_generic.ko
-  AUTOLOAD:=$(call AutoLoad,09,sha3_generic)
+  FILES:=$(if $(call kernel_patchver_ge,7.3),$(LINUX_DIR)/crypto/sha3.ko $(LINUX_DIR)/lib/crypto/libsha3.ko,$(LINUX_DIR)/crypto/sha3_generic.ko)
+  AUTOLOAD:=$(call AutoLoad,09,$(if $(call kernel_patchver_ge,7.3),sha3,sha3_generic))
   $(call AddDepends/crypto)
 endef
 

@@ -1,0 +1,12 @@
+{
+	"vantage-tile-npu": {
+		"description": "Vantage dashboard: ZX279133 NPU hardware acceleration tile (vantage.tile.npu status, read-only)",
+		"read": {
+			"ubus": {
+				"vantage.tile.npu": [
+					"status"
+				]
+			}
+		}
+	}
+}

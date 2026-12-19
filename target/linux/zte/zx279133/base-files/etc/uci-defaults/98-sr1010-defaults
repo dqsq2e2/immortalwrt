@@ -1,0 +1,40 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# First-boot SoC defaults for ZTE ZX279133 boards. Applied once per device:
+# the marker is kept in /etc/config/system, which sysupgrade preserves, so a
+# later firmware upgrade does not undo user choices.
+
+[ "$(uci -q get system.@system[0].sr1010_defaults)" = 1 ] && exit 0
+
+# Chinese interface and Beijing time (theme is selected by 99-zx279133-theme).
+uci -q set system.@system[0].timezone='CST-8'
+uci -q set system.@system[0].zonename='Asia/Shanghai'
+uci -q set luci.main.lang='zh_cn'
+
+# Hardware flow offloading. fw4 resolves the bridge ports behind br-lan, checks
+# that the kernel accepts a hardware flowtable on them and otherwise falls back
+# to software offloading by itself. Disable bridge-family flowtable on SR1010
+# because RTL8372N handles LAN-to-LAN switching in hardware.
+uci -q set firewall.@defaults[0].flow_offloading='1'
+uci -q set firewall.@defaults[0].flow_offloading_hw='1'
+uci -q set firewall.@defaults[0].flow_offloading_bridge='0'
+
+# SR1010 has no local Wi-Fi radios and acts as a wired Mesh AC controller.
+if [ -r /tmp/sysinfo/board_name ] && [ "$(cat /tmp/sysinfo/board_name 2>/dev/null)" = "zte,zx279133-sr1010" ] && [ -f /etc/config/zte_mesh ]; then
+	uci -q set zte_mesh.global.enabled='1'
+	uci -q set zte_mesh.global.role='master'
+	uci -q set zte_mesh.global.onboard_state='standalone'
+	uci -q set zte_mesh.global.arch_mode='zwrt_hybrid'
+	uci -q set zte_mesh.global.oem_direct_pair='1'
+	uci -q set zte_mesh.global.market_sign='8000'
+	[ -x /etc/init.d/zte-meshd ] && /etc/init.d/zte-meshd enable >/dev/null 2>&1 || true
+fi
+
+# The NIC has two hardware RX queues with their own IRQs, pinned to one CPU each
+# by the driver. Software packet steering on top of that is not wanted.
+uci -q set network.@globals[0].packet_steering='0'
+
+uci -q set system.@system[0].sr1010_defaults='1'
+uci -q commit
+exit 0

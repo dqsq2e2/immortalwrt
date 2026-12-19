@@ -1,0 +1,35 @@
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "ZTE Mesh AC"
+msgstr ""
+
+msgid "Multi-AP & ZTE 1905.1 controller"
+msgstr ""
+
+msgid "Mesh service disabled"
+msgstr ""
+
+msgid "Waiting for zte-meshd controller"
+msgstr ""
+
+msgid "Role"
+msgstr ""
+
+msgid "Online Nodes"
+msgstr ""
+
+msgid "Mesh Clients"
+msgstr ""
+
+msgid "Primary SSID"
+msgstr ""
+
+msgid "Protocols"
+msgstr ""
+
+msgid "Pairing"
+msgstr ""
+
+msgid "Mesh Nodes"
+msgstr ""
