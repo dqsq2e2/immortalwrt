@@ -206,8 +206,8 @@ define KernelPackage/libphy
 	   CONFIG_PHYLIB_LEDS=y \
 	   CONFIG_MDIO_BUS
   FILES:=$(LINUX_DIR)/drivers/net/phy/libphy.ko \
-    $(LINUX_DIR)/drivers/net/phy/mdio-bus.ko
-  AUTOLOAD:=$(call AutoLoad,15,libphy mdio-bus,1)
+    $(if $(call kernel_patchver_ge,7.3),,$(LINUX_DIR)/drivers/net/phy/mdio-bus.ko)
+  AUTOLOAD:=$(call AutoLoad,15,libphy$(if $(call kernel_patchver_ge,7.3),, mdio-bus),1)
 endef
 
 define KernelPackage/libphy/description
