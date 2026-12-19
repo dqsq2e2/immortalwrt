@@ -5,14 +5,14 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=firewall4
-PKG_RELEASE:=4
+PKG_RELEASE:=7
 
 PKG_SOURCE_PROTO:=git
 PKG_SOURCE_URL=$(PROJECT_GIT)/project/firewall4.git
 PKG_SOURCE_DATE:=2026-11-08
 PKG_SOURCE_VERSION:=3722eadc088c3ab81389596ca9796112b436583a
 PKG_MIRROR_HASH:=a95c6cfe419c7d4e22bda5608aa6e46c67dadc9c7096879702d614cc498759d0
-PKG_MAINTAINER:=Jo-Philipp Wich <jo@mein.io>
+PKG_MAINTAINER:=
 PKG_LICENSE:=ISC
 
 include $(INCLUDE_DIR)/package.mk
@@ -26,7 +26,8 @@ define Package/firewall4
 	+kmod-nft-nat \
 	+kmod-nf-conntrack-bridge +kmod-nft-bridge \
 	+nftables-json \
-	+ucode +ucode-mod-fs +ucode-mod-ubus +ucode-mod-uci
+	+ucode +ucode-mod-fs +ucode-mod-ubus +ucode-mod-uci \
+	+ucode-mod-rtnl +ucode-mod-uloop
   EXTRA_DEPENDS:=ucode (>=2022.03.22)
   PROVIDES:=uci-firewall
   DEFAULT_VARIANT:=1

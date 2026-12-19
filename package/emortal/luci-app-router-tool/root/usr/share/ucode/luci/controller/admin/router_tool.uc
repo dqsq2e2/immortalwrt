@@ -3,7 +3,7 @@
 import { open, stat, readfile, glob } from 'fs';
 import { cursor } from 'uci';
 import { equal, section_values, value_valid } from '/usr/share/router-tool/snapshot.uc';
-import { synchronize } from '/usr/share/router-tool/auto.uc';
+import { synchronize, wan_addresses } from '/usr/share/router-tool/auto.uc';
 import { transaction } from '/usr/share/router-tool/transaction.uc';
 
 const upstream = require('luci.controller.admin.uci');
@@ -189,9 +189,7 @@ function routed_plan() {
 				return true;
 			}
 		};
-		const wan = can_access(sid, 'network', 'read') ? ubus.call('network.interface.wan', 'status', {}) : null;
-		const upstream4 = wan?.up && wan.proto == uci.get('network', 'wan', 'proto')
-			? map(wan['ipv4-address'] || [], address => `${address.address}/${address.mask}`) : [];
+		const upstream4 = can_access(sid, 'network', 'read') ? wan_addresses(uci, ubus) : {};
 		synchronize(uci, json(readfile('/usr/share/router-tool/auto.json')), upstream4);
 		http.prepare_content('application/json; charset=UTF-8');
 		http.write_json(transaction(uci, before).edits);
@@ -300,6 +298,7 @@ function wireless_status() {
 			chanbw: radio.config?.chanbw,
 			noscan: !!+radio.config?.noscan,
 			planned_htmode: radio.channel_plan?.htmode,
+			plan_reason: radio.channel_plan?.reason,
 			candidates: radio.channel_plan?.channels,
 			pending: radio.pending,
 			disabled: radio.disabled,
@@ -339,6 +338,7 @@ function wireless_status() {
 			const status = ubus.call('hostapd', 'config_status', args);
 			data.status = status?.status;
 			data.error ??= status?.error;
+			data.channel_reason = status?.channel_reason;
 		}
 	}
 	http.header('Cache-Control', 'no-store');

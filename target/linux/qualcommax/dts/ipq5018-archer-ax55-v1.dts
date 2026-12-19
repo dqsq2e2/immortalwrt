@@ -141,6 +141,7 @@
 };
 
 &qpic_nand {
+	qcom,boot-bch4;
 	pinctrl-0 = <&qpic_pins>;
 	pinctrl-names = "default";
 	status = "okay";
@@ -150,7 +151,6 @@
 		reg = <0>;
 
 		nand-ecc-engine = <&qpic_nand>;
-		nand-ecc-strength = <4>;
 		nand-ecc-step-size = <512>;
 		nand-bus-width = <8>;
 

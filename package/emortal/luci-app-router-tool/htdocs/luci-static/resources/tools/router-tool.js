@@ -139,6 +139,7 @@ function readSnapshot(option, mode) {
 		const seen = new Set();
 		if (state?.version != 1 || ![ 'main', 'sub', 'ap' ].includes(mode) || state.mode != mode || typeof state.subnet_done != 'boolean' ||
 			(Object.hasOwn(state, 'manual_lan') && typeof state.manual_lan != 'boolean') ||
+			(Object.hasOwn(state, 'checked_wans') && (!Array.isArray(state.checked_wans) || state.checked_wans.some(name => typeof name != 'string'))) ||
 			(Object.hasOwn(state, 'dhcpv4_defaults') && typeof state.dhcpv4_defaults != 'boolean') ||
 			(Object.hasOwn(state, 'proto') && state.proto != null && typeof state.proto != 'string') ||
 			(Object.hasOwn(state, 'lan') && (!state.lan || Array.isArray(state.lan) || typeof state.lan != 'object' ||
@@ -235,7 +236,16 @@ function rebase(before, live) {
 	}
 }
 
-function retainedOptions(map, enabled) {
+function wanNames(board) {
+	const names = board?.network?.wan?.interfaces;
+	return Array.isArray(names) && names.length ? names : [ 'wan' ];
+}
+
+function wan6Name(name) {
+	return name == 'wan' ? 'wan6' : name + '_6';
+}
+
+function retainedOptions(map, enabled, wans) {
 	const state = readSnapshot(enabled ? 'ap_state' : 'state', enabled ? 'ap' : uci.get('router-tool', 'main', 'auto_role'));
 	const options = (state?.options || []).concat((state?.created || []).flatMap(s =>
 		Object.entries(s.values).map(([ key, expected ]) => ({ config: s.config, sid: s.sid, key, expected }))));
@@ -249,7 +259,7 @@ function retainedOptions(map, enabled) {
 	});
 	// LuCI hides the old protocol's fields before parsing the switch. Keep
 	// common interface settings which also apply to the new protocol.
-	for (const name of [ 'lan', 'wan' ]) {
+	for (const name of [ 'lan', ...wans ]) {
 		const protocol = map.lookupOption?.('proto', name, 'network')?.[0];
 		const selected = protocol?.formvalue(name);
 		if (typeof selected != 'string' || selected == uci.get('network', name, 'proto')) continue;
@@ -273,26 +283,29 @@ function topology(context) {
 	const bridgeId = findUnique('network', 'device', s => s.name == device && s.type == 'bridge');
 	const bridge = bridgeId ? uci.get('network', bridgeId) : null;
 	const bridgeName = bridge ? device : 'br-lan';
-	const wan = uci.get('network', 'wan', 'device') || boardPorts(context.board, 'wan')[0];
+	const names = wanNames(context.board);
+	const devices = names.map(name => uci.get('network', name, 'device') || boardPorts(context.board, name)[0]);
+	const uplinks = names.flatMap(name => [ name, wan6Name(name) ]);
 	const ports = bridge ? L.toArray(uci.get('network', bridge['.name'], 'ports')) :
 		boardPorts(context.board, 'lan').concat(device != bridgeName ? [ device ] : []);
-	const physical = Object.keys(context.board?.network || {}).flatMap(name => boardPorts(context.board, name));
-	return { bridge, bridgeName, wan, ports: Array.from(new Set(ports.concat(physical, wan || []))) };
+	const physical = [ 'lan', ...names ].flatMap(name => boardPorts(context.board, name));
+	return { bridge, bridgeName, devices, uplinks, ports: Array.from(new Set(ports.concat(physical, devices))) };
 }
 
 function validateAp(topo, context) {
 	if (!Object.keys(context.board?.network || {}).length)
 		throw new Error(_('Cannot read board port assignments. Configure AP ports manually.'));
-	if (!topo.wan || topo.wan.startsWith('@'))
+	if (topo.devices.some(dev => typeof dev != 'string' || !dev || dev.startsWith('@')))
 		throw new Error(_('Cannot identify the Ethernet WAN device. Configure LAN/WAN devices first.'));
 	const devices = uci.sections('network', 'device');
 	const managed = topo.ports.concat(topo.bridgeName);
+	const interfaces = [ 'lan', ...topo.uplinks ];
 	const vlanOnManagedDevice = name => typeof name == 'string' && managed.some(port => name.startsWith(port + '.'));
 	const links = (type, option) => uci.sections('network', type).flatMap(section =>
 		L.toArray(uci.get('network', section['.name'], option)).map(device => [ section['.name'], device ]));
 	const dependent = links('interface', 'device').concat(links('interface', 'ifname'))
 		.find(([ name, device ]) => vlanOnManagedDevice(device) ||
-			![ 'lan', 'wan', 'wan6' ].includes(name) && [ '@lan', '@wan', '@wan6' ].includes(device));
+			!interfaces.includes(name) && interfaces.some(n => device == '@' + n));
 	const vlan = devices.find(section => [ '8021q', '8021ad', 'vlan' ].includes(section.type) &&
 		[ section.ifname, section.device ].some(device => managed.includes(device) || vlanOnManagedDevice(device)));
 	if (dependent || vlan)
@@ -305,15 +318,15 @@ function validateAp(topo, context) {
 		throw new Error(_('Automatic AP conversion requires plain Ethernet ports. Configure VLAN or switch topologies manually.'));
 }
 
-function configureApFirewall(data) {
-	const managed = [ 'lan', 'wan', 'wan6' ];
+function configureApFirewall(data, uplinks) {
+	const managed = [ 'lan', ...uplinks ];
 	const zones = Object.fromEntries([ 'lan', 'wan' ].map(name => [
 		name, findUnique('firewall', 'zone', s => s.name == name) ?? reserve('firewall', 'zone', `router_tool_${name}`)
 	]));
 	for (const section of uci.sections('firewall', 'zone')) {
 		const sid = section['.name'];
 		const networks = L.toArray(uci.get('firewall', sid, 'network')).filter(n => !managed.includes(n));
-		if (sid == zones.lan) networks.push('lan', 'wan6');
+		if (sid == zones.lan) networks.push('lan', uplinks[1]);
 		setOptions('firewall', sid, { network: networks.length ? networks : null });
 	}
 	for (const [ name, sid ] of Object.entries(zones))
@@ -353,11 +366,14 @@ function enableAp(context) {
 	const state = { version: 1, mode: 'ap', options: [], created: [], subnet_done: true };
 	recorder = state;
 	try {
-		for (const name of [ 'lan', 'wan', 'wan6' ]) ensure('network', 'interface', name);
+		const management6 = topo.uplinks[1];
+		for (const name of [ 'lan', topo.uplinks[0], management6 ]) ensure('network', 'interface', name);
 		const bridge = topo.bridge?.['.name'] || ensure('network', 'device', 'router_tool_bridge');
 		setOptions('network', bridge, { name: topo.bridgeName, type: 'bridge', ports: topo.ports });
-		setOptions('network', 'wan', { proto: 'none', device: null, disabled: '1', auto: '0' });
-		const managed = new Set([ 'lan', 'wan', 'wan6' ]);
+		for (const name of topo.uplinks)
+			if (name != management6 && uci.get('network', name))
+				setOptions('network', name, { proto: 'none', device: null, disabled: '1', auto: '0' });
+		const managed = new Set([ 'lan', ...topo.uplinks ]);
 		for (const section of uci.sections('network', 'interface')) {
 			const name = section['.name'];
 			const devices = L.toArray(uci.get('network', name, 'device') || uci.get('network', name, 'ifname'));
@@ -368,7 +384,7 @@ function enableAp(context) {
 		}
 		setOptions('network', 'lan', { device: topo.bridgeName, proto: 'dhcp', ipaddr: null, netmask: null, gateway: null, dns: null,
 			ip6addr: null, ip6gw: null, ip6assign: null, ip6class: null, ip6ifaceid: null, ipv6: '0', delegate: '0', disabled: null, peerdns: '1', defaultroute: '1', auto: '1' });
-		setOptions('network', 'wan6', { proto: 'dhcpv6', device: topo.bridgeName, reqaddress: 'try', reqprefix: 'no', delegate: '0',
+		setOptions('network', management6, { proto: 'dhcpv6', device: topo.bridgeName, reqaddress: 'try', reqprefix: 'no', delegate: '0',
 			defaultroute: '1', peerdns: '1', noslaaconly: '0', forceprefix: '0', disabled: null, auto: '1' });
 		for (const section of uci.sections('dhcp', 'dhcp')) {
 			const name = section['.name'];
@@ -377,10 +393,10 @@ function enableAp(context) {
 		}
 		for (const section of uci.sections('wireless', 'wifi-iface')) {
 			const networks = L.toArray(uci.get('wireless', section['.name'], 'network'));
-			if ([ 'ap', 'ap-wds' ].includes(section.mode) && networks.some(name => [ 'lan', 'wan', 'wan6' ].includes(name)))
-				setOptions('wireless', section['.name'], { network: Array.from(new Set(networks.map(name => [ 'wan', 'wan6' ].includes(name) ? 'lan' : name))) });
+			if ([ 'ap', 'ap-wds' ].includes(section.mode) && networks.some(name => topo.uplinks.includes(name)))
+				setOptions('wireless', section['.name'], { network: Array.from(new Set(networks.map(name => topo.uplinks.includes(name) ? 'lan' : name))) });
 		}
-		configureApFirewall(context.presets.firewall);
+		configureApFirewall(context.presets.firewall, topo.uplinks);
 	}
 	finally { recorder = null; }
 	uci.set('router-tool', 'main', 'ap_state', finishSnapshot(state));
@@ -388,7 +404,7 @@ function enableAp(context) {
 	console.info(`[router-tool] AP configuration staged; saved ${state.options.length} options and ${state.created.length} new sections; awaiting Save & Apply`);
 }
 
-function disableAp() {
+function disableAp(wans) {
 	const state = readSnapshot('ap_state', 'ap');
 	checkSnapshot(state);
 	for (const option of state.options.slice().reverse())
@@ -398,11 +414,14 @@ function disableAp() {
 		const current = sectionValues(section.config, section.sid);
 		if (current && equal(current, section.values)) uci.remove(section.config, section.sid);
 	}
-	const wan = uci.get('network', 'wan', 'device'), lan = uci.get('network', 'lan', 'device');
+	const lan = uci.get('network', 'lan', 'device');
 	const bridge = findUnique('network', 'device', s => s.name == lan && s.type == 'bridge');
-	if (wan && ![ null, 'none' ].includes(uci.get('network', 'wan', 'proto')) &&
-		(wan == lan || bridge && L.toArray(uci.get('network', bridge, 'ports')).includes(wan)))
-		refuse(_('Mode switch refused: the active WAN device is still part of the LAN bridge. Review device assignments.'));
+	for (const name of wans) {
+		const wan = uci.get('network', name, 'device');
+		if (wan && ![ null, 'none' ].includes(uci.get('network', name, 'proto')) &&
+			(wan == lan || bridge && L.toArray(uci.get('network', bridge, 'ports')).includes(wan)))
+			refuse(_('Mode switch refused: the active WAN device is still part of the LAN bridge. Review device assignments.'));
+	}
 	uci.unset('router-tool', 'main', 'ap_state');
 	uci.set('router-tool', 'main', 'ap_mode', '0');
 	console.info(`[router-tool] Previous configuration restored from AP snapshot; ${state.options.length} options; awaiting Save & Apply`);
@@ -427,6 +446,9 @@ function wirelessStatusText(state) {
 		return _('Wireless is disabled');
 	if (error || state.failed || status == 'DISABLED')
 		return _('Wireless configuration failed') + (error ? ' (' + error + ')' : '');
+	if (status == 'DFS' && !state.cac_active &&
+	    (state.plan_reason == 'dfs_wait' || [ 'dfs_nop', 'dfs_radar' ].includes(state.channel_reason)))
+		return _('Waiting for the DFS non-occupancy period to end');
 	if (state.cac_active || status == 'DFS')
 		return state.cac ? _('DFS availability check (%d s remaining)').format(state.cac) : _('DFS availability check');
 	if (status == 'ACS') return _('Selecting a channel');
@@ -443,22 +465,42 @@ function configuredBandwidth(htmode) {
 function wirelessAdjustmentReasons(data, ap, automatic) {
 	const reasons = [];
 	const channel = +ap.channel;
-	if (channel > 0 && +data.channel > 0 && channel != +data.channel)
-		reasons.push(_('Channel changed (reason not reported)'));
-	else if (channel > 0 && automatic && data.candidates?.length && !data.candidates.includes(String(channel)))
-		reasons.push(_('Operating channel outside the candidate list'));
-
 	const requested = data.chanbw > 0 ? String(data.chanbw) : configuredBandwidth(data.htmode);
 	const actual = ap.width ? String(ap.width) : null;
-	if (requested && actual && actual != requested) {
-		const planned = configuredBandwidth(data.planned_htmode);
-		if (actual == planned)
-			reasons.push(_('Bandwidth selected from available channel blocks'));
-		else if (data.band == '2g' && !data.noscan && planned == '40' && actual == '20')
-			reasons.push(_('Possible 20/40 MHz coexistence limit'));
-		else
-			reasons.push(_('Bandwidth adjusted (reason not reported)'));
-	}
+	const selected = configuredBandwidth(data.planned_htmode);
+	const moved = channel > 0 && +data.channel > 0 && channel != +data.channel;
+	const outside = channel > 0 && automatic && data.candidates?.length && !data.candidates.includes(String(channel));
+	const narrowed = requested && actual && actual != requested;
+	const runtimeWidthChanged = (selected || requested) && actual && actual != (selected || requested);
+	const explanations = {
+		dfs_radar: _('Channel or bandwidth changed after radar detection'),
+		dfs_nop: _('Skipped channel blocks in the DFS non-occupancy period'),
+		dfs_excluded: _('Adjusted bandwidth to exclude DFS channels'),
+		dfs_idle_upgrade: _('Restored 160 MHz while the radio was idle'),
+		dfs_upgrade_failed: _('160 MHz recovery failed'),
+		sta_follow: _('Following the station uplink channel'),
+		ht_coexistence: _('Adjusted channel or bandwidth for 20/40 MHz coexistence'),
+		ht_scan_failed: _('Using 20 MHz because the coexistence scan failed'),
+		channel_blocks: _('Bandwidth selected from available channel blocks'),
+		channel_switch: _('Applied a channel switch request'),
+	};
+	const runtime = data.channel_reason;
+	if (explanations[runtime] && (moved || outside || runtimeWidthChanged ||
+	    [ 'dfs_radar', 'dfs_idle_upgrade', 'dfs_upgrade_failed' ].includes(runtime)))
+		reasons.push(explanations[runtime]);
+	const plan = data.plan_reason;
+	if (actual && actual == selected && !outside && runtime != 'dfs_idle_upgrade' &&
+	    explanations[plan] && (narrowed || plan == 'dfs_nop') && plan != runtime)
+		reasons.push(explanations[plan]);
+	if (reasons.length)
+		return reasons;
+
+	if (outside)
+		reasons.push(_('Operating channel outside the candidate list'));
+	else if (moved)
+		reasons.push(_('Operating channel %d differs from the configured channel').format(channel));
+	if (narrowed && actual == selected)
+		reasons.push(_('Bandwidth selected from available channel blocks'));
 	return reasons;
 }
 
@@ -488,7 +530,7 @@ return baseclass.extend({
 		const dfs = active.find(ap => ap.cac_active || ap.status == 'DFS');
 		const status = data.status ?? (enabled[0] ?? active[0])?.status;
 		const disabled = data.disabled || radio.get('disabled') == '1';
-		const shared = wirelessStatusText({ ...data, status, disabled, cac_active: !!dfs, cac: dfs?.cac });
+		const shared = wirelessStatusText({ ...data, status, disabled, cac_active: dfs?.cac_active, cac: dfs?.cac });
 		const operating = !shared && status == 'ENABLED' ? enabled.find(ap => ap.width) ?? enabled[0] : null;
 
 		const details = new Map();
@@ -514,7 +556,8 @@ return baseclass.extend({
 			fields.push(_('Device is not active'));
 		if (data.htmode) {
 			fields.push(_('Configured bandwidth') + ' ' + data.htmode);
-			if (data.planned_htmode && data.planned_htmode != data.htmode)
+			if (data.planned_htmode && data.planned_htmode != data.htmode &&
+			    data.channel_reason != 'dfs_idle_upgrade')
 				fields.push(_('Selected bandwidth') + ' ' + data.planned_htmode);
 		}
 		const automatic = data.channel == 'auto' || data.channel == '0';
@@ -564,6 +607,12 @@ return baseclass.extend({
 			});
 			return valid || _('Enter channel numbers from 1 to 233 or ascending ranges, separated by spaces.');
 		};
+
+		const recovery = section.taboption('advanced', form.Flag, 'dfs_idle_upgrade',
+			_('Restore 160 MHz when idle'),
+			_('Allows a narrower bandwidth during DFS with automatic 5 GHz channel selection and no ACS channel list. Clients joining during a foreground DFS check must wait.'));
+		recovery.depends({ _freq: /^(?:EHT|HE|VHT)160,5g,auto$/ });
+		recovery.rmempty = true;
 	},
 
 	trackWireless(map) {
@@ -595,10 +644,11 @@ return baseclass.extend({
 		if (map._routerToolAttached) return;
 		map._routerToolAttached = true;
 		for (const config of [ 'network', 'dhcp', 'firewall', 'wireless', 'router-tool' ]) map.chain(config);
-		let before;
+		let before, board;
 		const load = map.load.bind(map);
 		map.load = function() {
-			return load().then(() => {
+			return load().then(async () => {
+				board = await L.resolveDefault(callBoardJSON(), {});
 				before = values(routedConfigs.concat('wireless'));
 				if (before['router-tool']?.main?.['.type'] != 'settings')
 					refuse(_('Mode switch refused: section type changed at') + ' router-tool.main');
@@ -611,7 +661,8 @@ return baseclass.extend({
 			const option = map._routerToolOption;
 			const enabled = uci.get('router-tool', 'main', 'ap_mode') == '1';
 			const selected = option ? option.formvalue(sid) == '1' : enabled;
-			const retained = retainedOptions(map, enabled);
+			const wans = wanNames(board);
+			const retained = retainedOptions(map, enabled, wans);
 			// Only the standard map save/apply flow persists these changes.
 			return save(() => {
 				previous = copy(uci.state);
@@ -622,12 +673,12 @@ return baseclass.extend({
 				return verifyLiveSnapshot(selected, enabled, before).then(async () => {
 					if (sid && selected != enabled) {
 						if (selected) {
-							const [ board, presets ] = await Promise.all([ callBoardJSON(), loadPresets() ]);
+							const presets = await loadPresets();
 							enableAp({ board, presets });
 						}
-						else disableAp();
+						else disableAp(wans);
 					}
-					const role = uci.get('network', 'wan', 'proto') == 'pppoe' ? 'main' : 'sub';
+					const role = uci.get('network', wans[0], 'proto') == 'pppoe' ? 'main' : 'sub';
 					if (sid && !selected && (!enabled || role != uci.get('router-tool', 'main', 'auto_role')))
 						await synchronize();
 					return cb ? cb() : undefined;

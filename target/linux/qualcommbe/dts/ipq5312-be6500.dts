@@ -22,7 +22,7 @@
 	};
 
 	chosen {
-		bootargs-append = " root=/dev/ubiblock0_1";
+		bootargs-append = " root=/dev/ubiblock0_1 cma=0";
 	};
 
 	keys {
@@ -120,7 +120,6 @@
 		#address-cells = <1>;
 		#size-cells = <1>;
 		nand-ecc-engine = <&qpic_nand>;
-		nand-ecc-strength = <8>;
 		nand-ecc-step-size = <512>;
 		nand-bus-width = <8>;
 
