@@ -1,0 +1,37 @@
+From: Antigravity <dev@zte-openwrt.local>
+Subject: [PATCH] crypto: zx279133: accept one-shot COP_FLAG_FINAL on /dev/crypto HMAC
+
+cryptodev-linux users (including zx-sec-ctl cryptodev-selftest and OpenSSL
+e_devcrypto) set COP_FLAG_FINAL without COP_FLAG_UPDATE when executing a
+one-shot keyed HMAC operation via CIOCCRYPT. Rejecting COP_FLAG_FINAL
+unconditionally caused CRYPTO_SHA2_256_HMAC RFC 4231 selftest to fail with
+-EOPNOTSUPP.
+
+Allow COP_FLAG_FINAL (without COP_FLAG_UPDATE/COP_FLAG_RESET) on HMAC
+sessions while still rejecting it on cipher sessions.
+
+--- a/drivers/crypto/zte/zx279133-ipsec.c	2026-12-20 15:01:55.684236099 +0800
++++ b/drivers/crypto/zte/zx279133-ipsec.c	2026-12-20 15:01:55.684236099 +0800
+@@ -6572,9 +6572,9 @@
+ 		return -EINVAL;
+ 	if (cop->op != COP_ENCRYPT && cop->op != COP_DECRYPT)
+ 		return -EINVAL;
+-	if (cop->flags & (COP_FLAG_UPDATE | COP_FLAG_FINAL | COP_FLAG_RESET))
++	if (cop->flags & (COP_FLAG_UPDATE | COP_FLAG_RESET))
+ 		return -EOPNOTSUPP;
+-	if (cop->flags & ~(COP_FLAG_WRITE_IV | COP_FLAG_NO_ZC))
++	if (cop->flags & ~(COP_FLAG_WRITE_IV | COP_FLAG_NO_ZC | COP_FLAG_FINAL))
+ 		return -EINVAL;
+ 
+ 	sid = cop->ses - 1U;
+@@ -6593,6 +6593,10 @@
+ 		ret = -EINVAL;
+ 		goto out_put;
+ 	}
++	if ((cop->flags & COP_FLAG_FINAL) && !sess->is_hmac) {
++		ret = -EOPNOTSUPP;
++		goto out_put;
++	}
+ 
+ 	if (sess->is_hmac) {
+ 		u32 need_span;

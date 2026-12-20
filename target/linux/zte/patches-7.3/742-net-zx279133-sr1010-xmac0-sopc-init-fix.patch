@@ -1,0 +1,220 @@
+From: Antigravity <dev@zte-openwrt.local>
+Subject: [PATCH] net: zx279133: re-arm XMAC0 and SOPC after XPCS0 reset on RTL8372N
+
+On ZTE ZXSLC SR1010, zx279133_rtl8372n_probe() previously enabled XMAC0
+and SOPC port 4 before initializing RTL8372N SDS1 and then pulsed XPCS0
+VR_RST in zx279133_lan_xpcs_reapply_after_switch() without re-resetting
+XMAC0 or re-running the SOPC clear-ready handshake (and without clearing
+SOPC auto clock-gating 0x00b8 BIT(4)). On boot from vendor firmware this
+could wedge SOPC port 4 with zero frames reaching XMAC0/RTL8372N.
+
+Follow the validated zx279133-mac.c SOPC sequence (clear 0x00b8 BIT(4),
+quiesce XMAC0/SOPC_SEND=0, reset and reprogram XMAC0, poll 0x342a4 BIT(0),
+delay 4.3 ms, publish SOPC_SEND=1, enable XMAC0 RX/TX, restore 0x00b8
+BIT(4)) and re-arm XMAC0/SOPC immediately after XPCS0 relocks.
+
+--- a/drivers/net/ethernet/zte/zx279133-rtl8372n.c	2026-12-20 15:01:55.632236100 +0800
++++ b/drivers/net/ethernet/zte/zx279133-rtl8372n.c	2026-12-20 15:01:55.636236100 +0800
+@@ -69,6 +69,8 @@
+ 
+ #define ZX279133_NPPT_XMAC_LINK		0x0084
+ #define ZX279133_NPPT_XPCS0_STATUS	0x0090
++#define ZX279133_NPPT_AUTO_GATE		0x00b8
++#define ZX279133_NPPT_SOPC_GATE_BIT	BIT(4)
+ #define ZX279133_XMAC0_SOPC_READY	0x342a4
+ #define ZX279133_XMAC0_SOPC_SEND	0x342c0
+ #define ZX279133_XMAC_SOPC_DUPLEX	0x343f0
+@@ -2780,12 +2782,16 @@
+ static void zx279133_lan_datapath_restore(struct zx279133_rtl8372n *priv)
+ {
+ 	u32 xmac = ZX279133_XMAC0_BASE;
+-	u32 value;
++	u32 gate, value;
+ 
+ 	if (!priv->datapath_enabled)
+ 		return;
+ 
+ 	zx279133_lan_xmac_lock(priv);
++	gate = zx279133_lan_nppt_read(priv, ZX279133_NPPT_AUTO_GATE);
++	if (gate & ZX279133_NPPT_SOPC_GATE_BIT)
++		zx279133_lan_nppt_write(priv, ZX279133_NPPT_AUTO_GATE,
++					gate & ~ZX279133_NPPT_SOPC_GATE_BIT);
+ 	value = zx279133_lan_nppt_read(priv, xmac + ZX279133_XMAC_RX_CTRL);
+ 	zx279133_lan_nppt_write(priv, xmac + ZX279133_XMAC_RX_CTRL,
+ 				value & ~BIT(0));
+@@ -2796,6 +2802,11 @@
+ 				priv->saved_sopc_send);
+ 	zx279133_lan_nppt_write(priv, ZX279133_XMAC_SOPC_DUPLEX,
+ 				priv->saved_sopc_duplex);
++	if (gate & ZX279133_NPPT_SOPC_GATE_BIT) {
++		value = zx279133_lan_nppt_read(priv, ZX279133_NPPT_AUTO_GATE);
++		zx279133_lan_nppt_write(priv, ZX279133_NPPT_AUTO_GATE,
++					value | ZX279133_NPPT_SOPC_GATE_BIT);
++	}
+ 	zx279133_lan_xmac_unlock(priv);
+ 	zx279133_lan_xpcs_write(priv, MDIO_MMD_PCS,
+ 				ZX279133_XPCS_BYPASS_REG,
+@@ -2803,12 +2814,91 @@
+ 	priv->datapath_enabled = false;
+ }
+ 
+-static int zx279133_lan_datapath_enable(struct zx279133_rtl8372n *priv)
++static void zx279133_lan_xmac_sopc_rearm(struct device *dev,
++					 struct zx279133_rtl8372n *priv)
++{
++	u32 xmac = ZX279133_XMAC0_BASE;
++	u32 gate, reset, value;
++	int poll_ret;
++
++	/*
++	 * Match OEM xmac_init_by_work_mode() and zx279133-mac.c: disable SOPC
++	 * auto clock-gating (0x00b8 BIT(4)) before touching any SOPC register,
++	 * quiesce XMAC0/SOPC, reset and reprogram XMAC0 after XPCS0 VR_RST has
++	 * locked, wait for SOPC clear-ready (0x342a4 BIT(0)), then re-publish
++	 * SOPC send and re-enable XMAC0 RX/TX.
++	 */
++	zx279133_lan_xmac_lock(priv);
++	gate = zx279133_lan_nppt_read(priv, ZX279133_NPPT_AUTO_GATE);
++	if (gate & ZX279133_NPPT_SOPC_GATE_BIT)
++		zx279133_lan_nppt_write(priv, ZX279133_NPPT_AUTO_GATE,
++					gate & ~ZX279133_NPPT_SOPC_GATE_BIT);
++
++	value = zx279133_lan_nppt_read(priv, xmac + ZX279133_XMAC_RX_CTRL);
++	zx279133_lan_nppt_write(priv, xmac + ZX279133_XMAC_RX_CTRL,
++				value & ~BIT(0));
++	value = zx279133_lan_nppt_read(priv, xmac + ZX279133_XMAC_TX_CTRL);
++	zx279133_lan_nppt_write(priv, xmac + ZX279133_XMAC_TX_CTRL,
++				value & ~BIT(0));
++	zx279133_lan_nppt_write(priv, ZX279133_XMAC0_SOPC_SEND, 0);
++
++	reset = zx279133_lan_nppt_read(priv, ZX279133_XMAC_RESET_REG);
++	zx279133_lan_nppt_write(priv, ZX279133_XMAC_RESET_REG,
++				reset & ~ZX279133_XMAC0_RESET);
++	usleep_range(ZX279133_XMAC_RESET_US, ZX279133_XMAC_RESET_US + 100);
++	zx279133_lan_nppt_write(priv, ZX279133_XMAC_RESET_REG,
++				reset | ZX279133_XMAC0_RESET);
++
++	zx279133_lan_nppt_write(priv, xmac + ZX279133_XMAC_TX_CTRL,
++				0x00010000);
++	zx279133_lan_nppt_write(priv, xmac + ZX279133_XMAC_RX_CTRL,
++				0x3e800086 | ZX279133_XMAC_RX_IPC);
++	zx279133_lan_nppt_write(priv, xmac + ZX279133_XMAC_FRAME_CFG,
++				0x80000001);
++	zx279133_lan_nppt_write(priv, xmac + ZX279133_XMAC_MODE_CFG,
++				0x00000002);
++	value = zx279133_lan_nppt_read(priv, xmac + ZX279133_XMAC_DUPLEX);
++	zx279133_lan_nppt_write(priv, xmac + ZX279133_XMAC_DUPLEX,
++				value & ~ZX279133_XMAC_HALF_DUPLEX);
++	value = zx279133_lan_nppt_read(priv, xmac + ZX279133_XMAC_MISC_CFG);
++	zx279133_lan_nppt_write(priv, xmac + ZX279133_XMAC_MISC_CFG,
++				value | BIT(9));
++
++	value = zx279133_lan_nppt_read(priv, ZX279133_XMAC_SOPC_DUPLEX);
++	zx279133_lan_nppt_write(priv, ZX279133_XMAC_SOPC_DUPLEX,
++				value & ~ZX279133_XMAC0_SOPC_DUPLEX_MASK);
++	poll_ret = read_poll_timeout(zx279133_lan_nppt_read, value,
++				     value & BIT(0), 100, 10000, false,
++				     priv, ZX279133_XMAC0_SOPC_READY);
++	if (poll_ret)
++		dev_warn(dev, "XMAC0 SOPC clear-ready timeout (0x%x=0x%08x)\n",
++			 ZX279133_XMAC0_SOPC_READY, value);
++	usleep_range(4295, 4395);
++	zx279133_lan_nppt_write(priv, ZX279133_XMAC0_SOPC_SEND, 1);
++
++	value = zx279133_lan_nppt_read(priv, xmac + ZX279133_XMAC_RX_CTRL);
++	zx279133_lan_nppt_write(priv, xmac + ZX279133_XMAC_RX_CTRL,
++				value | BIT(0));
++	value = zx279133_lan_nppt_read(priv, xmac + ZX279133_XMAC_TX_CTRL);
++	zx279133_lan_nppt_write(priv, xmac + ZX279133_XMAC_TX_CTRL,
++				value | BIT(0));
++
++	if (gate & ZX279133_NPPT_SOPC_GATE_BIT) {
++		value = zx279133_lan_nppt_read(priv, ZX279133_NPPT_AUTO_GATE);
++		zx279133_lan_nppt_write(priv, ZX279133_NPPT_AUTO_GATE,
++					value | ZX279133_NPPT_SOPC_GATE_BIT);
++	}
++	zx279133_lan_xmac_unlock(priv);
++}
++
++static int zx279133_lan_datapath_enable(struct device *dev,
++					struct zx279133_rtl8372n *priv)
+ {
+ 	u32 xmac = ZX279133_XMAC0_BASE;
+ 	int val;
++	int poll_ret;
+ 	int ret;
+-	u32 value;
++	u32 gate, value;
+ 
+ 	/* Vendor SR1010 tail disables XPCS0 AN after mode-5 auto setup. */
+ 	ret = zx279133_lan_xpcs_modify(priv, MDIO_MMD_VEND2,
+@@ -2834,12 +2924,23 @@
+ 		return ret;
+ 
+ 	zx279133_lan_xmac_lock(priv);
++	gate = zx279133_lan_nppt_read(priv, ZX279133_NPPT_AUTO_GATE);
++	if (gate & ZX279133_NPPT_SOPC_GATE_BIT)
++		zx279133_lan_nppt_write(priv, ZX279133_NPPT_AUTO_GATE,
++					gate & ~ZX279133_NPPT_SOPC_GATE_BIT);
+ 	priv->saved_sopc_duplex =
+ 		zx279133_lan_nppt_read(priv, ZX279133_XMAC_SOPC_DUPLEX);
+ 	priv->saved_sopc_send =
+ 		zx279133_lan_nppt_read(priv, ZX279133_XMAC0_SOPC_SEND);
++	zx279133_lan_nppt_write(priv, ZX279133_XMAC0_SOPC_SEND, 0);
+ 	value = priv->saved_sopc_duplex & ~ZX279133_XMAC0_SOPC_DUPLEX_MASK;
+ 	zx279133_lan_nppt_write(priv, ZX279133_XMAC_SOPC_DUPLEX, value);
++	poll_ret = read_poll_timeout(zx279133_lan_nppt_read, value,
++				     value & BIT(0), 100, 10000, false,
++				     priv, ZX279133_XMAC0_SOPC_READY);
++	if (poll_ret)
++		dev_warn(dev, "XMAC0 initial SOPC clear-ready timeout (0x%x=0x%08x)\n",
++			 ZX279133_XMAC0_SOPC_READY, value);
+ 	usleep_range(4295, 4395);
+ 	zx279133_lan_nppt_write(priv, ZX279133_XMAC0_SOPC_SEND, 1);
+ 	value = zx279133_lan_nppt_read(priv, xmac + ZX279133_XMAC_RX_CTRL);
+@@ -2848,6 +2949,11 @@
+ 	value = zx279133_lan_nppt_read(priv, xmac + ZX279133_XMAC_TX_CTRL);
+ 	zx279133_lan_nppt_write(priv, xmac + ZX279133_XMAC_TX_CTRL,
+ 				value | BIT(0));
++	if (gate & ZX279133_NPPT_SOPC_GATE_BIT) {
++		value = zx279133_lan_nppt_read(priv, ZX279133_NPPT_AUTO_GATE);
++		zx279133_lan_nppt_write(priv, ZX279133_NPPT_AUTO_GATE,
++					value | ZX279133_NPPT_SOPC_GATE_BIT);
++	}
+ 	zx279133_lan_xmac_unlock(priv);
+ 	priv->datapath_enabled = true;
+ 
+@@ -2902,6 +3008,10 @@
+ 		zx279133_lan_nppt_read(priv, ZX279133_XMAC_RESET_REG);
+ 	priv->xmac_configured = true;
+ 
++	zx279133_lan_nppt_write(priv, xmac + ZX279133_XMAC_RX_CTRL,
++				priv->saved_xmac_rx & ~BIT(0));
++	zx279133_lan_nppt_write(priv, xmac + ZX279133_XMAC_TX_CTRL,
++				priv->saved_xmac_tx & ~BIT(0));
+ 	zx279133_lan_nppt_write(priv, ZX279133_XMAC_RESET_REG,
+ 				priv->saved_xmac_reset & ~ZX279133_XMAC0_RESET);
+ 	usleep_range(ZX279133_XMAC_RESET_US, ZX279133_XMAC_RESET_US + 100);
+@@ -8293,7 +8403,7 @@
+ 	}
+ 
+ 	zx279133_lan_xmac_configure(priv);
+-	ret = zx279133_lan_datapath_enable(priv);
++	ret = zx279133_lan_datapath_enable(dev, priv);
+ 	if (ret) {
+ 		dev_err(dev, "failed to enable XMAC0 datapath: %d\n", ret);
+ 		goto err_xmac_restore;
+@@ -8332,6 +8442,13 @@
+ 		dev_err(dev, "XPCS0 did not relock after switch setup: %d\n", ret);
+ 		goto err_datapath_restore;
+ 	}
++	/*
++	 * zx279133_lan_xpcs_reapply_after_switch() pulses XPCS0 VR_RST while
++	 * XMAC0 and SOPC are already active, which can leave SOPC port 4
++	 * wedged on boot. Re-reset XMAC0 and re-run the SOPC clear-ready
++	 * handshake now that RTL8372N SDS1 and XPCS0 are locked.
++	 */
++	zx279133_lan_xmac_sopc_rearm(dev, priv);
+ 	msleep(1000);
+ 
+ 	ret = rtl8372n_svlan_transport_init(dev, priv);

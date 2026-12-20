@@ -277,7 +277,7 @@ static void read_sec_state(struct npu_snapshot *s)
 	int fd;
 
 	s->devcrypto_ready = path_exists("/dev/crypto");
-	s->ktls_ready = path_exists("/sys/module/tls");
+	s->ktls_ready = path_exists("/sys/module/tls") || path_exists("/proc/net/tls_stat");
 
 	fd = open(zc_rel_path("/dev/zx279133-sec", rel, sizeof(rel)), O_RDONLY | O_CLOEXEC);
 	if (fd >= 0) {
@@ -314,7 +314,9 @@ static void collect_snapshot(struct npu_snapshot *s)
 	s->running_slot = read_running_slot();
 	s->npu_drv = path_exists("/sys/module/npu") || path_exists("/sys/firmware/zx279133");
 	s->fnoffload_drv = path_exists("/sys/module/fnoffload");
-	s->tun_xdp_drv = path_exists("/sys/module/npu_tun");
+	s->tun_xdp_drv = path_exists("/sys/module/npu_tun") ||
+			 path_exists("/sys/devices/platform/soc/19000000.ethernet/npu_tun") ||
+			 path_exists("/sys/devices/platform/19000000.ethernet/npu_tun");
 	s->dsa_switch = path_exists("/sys/module/zx279133_rtl8372n");
 
 	read_flowtable_summary(s);
