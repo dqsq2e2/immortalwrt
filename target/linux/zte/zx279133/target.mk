@@ -24,12 +24,6 @@ DEFAULT_PACKAGES += \
 	zte-wan-ports \
 	kmod-nf-flow \
 	kmod-nft-offload \
-	kmod-nft-compat \
-	kmod-ipt-core \
-	kmod-ipt-conntrack \
-	kmod-ipt-conntrack-extra \
-	kmod-ipt-ipopt \
-	kmod-ipt-ipset \
 	kmod-nf-nat6 \
 	kmod-ip6-tunnel \
 	kmod-sit \
@@ -57,9 +51,6 @@ DEFAULT_PACKAGES += \
 	xfrm \
 	luci-proto-xfrm \
 	kmod-tls \
-	kmod-dm \
-	kmod-crypto-essiv \
-	kmod-macsec \
 	kmod-crypto-aead \
 	kmod-crypto-authenc \
 	kmod-crypto-cbc \
