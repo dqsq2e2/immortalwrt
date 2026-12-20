@@ -19,6 +19,7 @@ uci -q set luci.main.lang='zh_cn'
 uci -q set firewall.@defaults[0].flow_offloading='1'
 uci -q set firewall.@defaults[0].flow_offloading_hw='1'
 uci -q set firewall.@defaults[0].flow_offloading_bridge='0'
+uci -q set firewall.@defaults[0].tcpcca='bbr'
 
 # SR1010 has no local Wi-Fi radios and acts as a wired Mesh AC controller.
 if [ -r /tmp/sysinfo/board_name ] && [ "$(cat /tmp/sysinfo/board_name 2>/dev/null)" = "zte,zx279133-sr1010" ] && [ -f /etc/config/zte_mesh ]; then
