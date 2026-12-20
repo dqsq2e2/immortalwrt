@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Application LED trigger for /etc/init.d/led: keep the LED permanently off.
+
+[ -e "/sys/class/leds/${sysfs}/brightness" ] && {
+	echo "setting up led ${name}"
+
+	printf "%s\t%s\t%d" \
+		"$sysfs" \
+		"$(sed -ne 's/^.*\[\(.*\)\].*$/\1/p' "/sys/class/leds/${sysfs}/trigger")" \
+		"$(cat "/sys/class/leds/${sysfs}/brightness")" \
+			>> /var/run/led.state
+	[ -e "/sys/class/leds/${sysfs}/multi_intensity" ] && {
+		printf "\t%s" \
+			"$(sed 's/\ /:/g' "/sys/class/leds/${sysfs}/multi_intensity")" \
+			>> /var/run/led.state
+	}
+	printf "\n" >> /var/run/led.state
+
+	echo none > "/sys/class/leds/${sysfs}/trigger" 2> /dev/null
+	echo 0 > "/sys/class/leds/${sysfs}/brightness" 2> /dev/null
+}

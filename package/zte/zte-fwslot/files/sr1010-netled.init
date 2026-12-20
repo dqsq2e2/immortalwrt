@@ -18,5 +18,5 @@ start_service() {
 }
 
 service_triggers() {
-	procd_add_reload_trigger sr1010-netled
+	procd_add_reload_trigger sr1010-netled system
 }

@@ -21,20 +21,30 @@ bounded() {
 	fi
 }
 
+uci_claimed() {
+	uci -q show system 2>/dev/null | grep -Fq ".sysfs='$1'"
+}
+
+set_led() {
+	local name=$1 path=$2 val=$3
+	uci_claimed "$name" && return
+	echo "$val" > "$path/brightness" 2>/dev/null
+}
+
 show() {
 	if [ -e "$MUTE_FLAG" ]; then
-		echo 0 > "$WHITE/brightness"
-		echo 0 > "$RED/brightness"
+		set_led "sr1010:white" "$WHITE" 0
+		set_led "sr1010:red" "$RED" 0
 		muted=1
 		return
 	fi
 	muted=0
 	if [ "$1" = online ]; then
-		echo 1 > "$WHITE/brightness"
-		echo 0 > "$RED/brightness"
+		set_led "sr1010:white" "$WHITE" 1
+		set_led "sr1010:red" "$RED" 0
 	else
-		echo 1 > "$RED/brightness"
-		echo 0 > "$WHITE/brightness"
+		set_led "sr1010:red" "$RED" 1
+		set_led "sr1010:white" "$WHITE" 0
 	fi
 }
 
@@ -70,9 +80,8 @@ trap 'cleanup; exit 0' INT TERM
 trap 'wake=1; [ -n "$sleep_pid" ] && kill "$sleep_pid" 2>/dev/null' USR1
 echo $$ > "$PID_FILE" 2>/dev/null || true
 
-for led in "$WHITE" "$RED"; do
-	echo none > "$led/trigger" 2>/dev/null
-done
+uci_claimed "sr1010:white" || echo none > "$WHITE/trigger" 2>/dev/null
+uci_claimed "sr1010:red"   || echo none > "$RED/trigger" 2>/dev/null
 state=offline
 muted=0
 ok=0
@@ -82,8 +91,8 @@ show offline
 while :; do
 	if [ -e "$MUTE_FLAG" ]; then
 		if [ "$muted" != 1 ]; then
-			echo 0 > "$WHITE/brightness"
-			echo 0 > "$RED/brightness"
+			set_led "sr1010:white" "$WHITE" 0
+			set_led "sr1010:red" "$RED" 0
 			muted=1
 		fi
 	elif [ "$muted" = 1 ]; then
