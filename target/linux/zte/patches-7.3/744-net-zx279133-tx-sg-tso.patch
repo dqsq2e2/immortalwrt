@@ -1,0 +1,787 @@
+From: ImmortalWRT SR1010 <noreply@immortalwrt.org>
+Subject: [PATCH] net: zte: zx279133: add coherent SG/TSO/TSO6 TX fastpath
+
+ZX279133 IDM TX descriptors hold a single flat DMA buffer address without
+hardware multi-BD scatter-gather or payload TSO (confirmed in vendor
+plat_132.ko, where real TCP segmentation uses an in-driver coherent nbuf
+pool + IDM hardware IPv4 TCP checksum).
+
+Without NETIF_F_SG / NETIF_F_TSO / NETIF_F_TSO6, router-originated TCP
+(e.g. ksmbd/NAS/iperf3) walks TCP/IP/netfilter/bridge/DSA ~44x per 64 KiB
+and performs per-packet skb_linearize() + dma_map_single(), saturating both
+Cortex-A53 cores around 1.4G single-flow / 1.9G multi-flow.
+
+Allocate a 32 KiB-chunked coherent per-ring segment buffer pool (1024 x 2 KiB
+per CPU TX queue, graceful fallback if allocation fails), expose NETIF_F_SG |
+NETIF_F_TSO | NETIF_F_TSO6 on ZX279133 eth0 and lan-cpu0 (inherited by DSA
+user ports and br-lan), segment IPv4/IPv6 TCP GSO frames directly into
+pre-mapped coherent slot buffers with IDM hardware IPv4 TCP checksum (BIT(15))
+and single-pass csum_partial_copy_nocheck() for IPv6/short tails, flush all
+segments with one IDM TX doorbell, and keep BQL accounting exact across
+multi-segment bursts.
+
+---
+--- a/drivers/net/ethernet/zte/zx279133.h
++++ b/drivers/net/ethernet/zte/zx279133.h
+@@ -955,6 +955,15 @@
+ 	__le32 metadata[6];
+ };
+ 
++#define ZX279133_TX_SEG_BUF_SHIFT	11
++#define ZX279133_TX_SEG_BUF_SIZE	BIT(ZX279133_TX_SEG_BUF_SHIFT)
++#define ZX279133_TX_SEG_PER_CHUNK_SHIFT	4
++#define ZX279133_TX_SEG_PER_CHUNK	BIT(ZX279133_TX_SEG_PER_CHUNK_SHIFT)
++#define ZX279133_TX_SEG_CHUNKS		(ZX279133_IDM_TX_DEPTH >> ZX279133_TX_SEG_PER_CHUNK_SHIFT)
++#define ZX279133_TX_SEG_CHUNK_SIZE	(ZX279133_TX_SEG_PER_CHUNK * ZX279133_TX_SEG_BUF_SIZE)
++#define ZX279133_TX_TSO_MAX_SEGS	64
++#define ZX279133_TX_WAKE_FREE		96
++
+ struct zx279133_tx_slot {
+ 	struct sk_buff *skb;
+ 	struct xdp_frame *xdpf;
+@@ -962,12 +971,15 @@
+ 	struct net_device *ndev;
+ 	dma_addr_t dma;
+ 	u32 len;
++	u16 packets;
+ 	bool dma_mapped;
+ 	bool xsk_tx;
+ };
+ 
+ struct zx279133_tx_ring {
+ 	struct zx279133_tx_slot *slots;
++	void *seg_chunks[ZX279133_TX_SEG_CHUNKS];
++	dma_addr_t seg_chunks_dma[ZX279133_TX_SEG_CHUNKS];
+ 	u16 done;
+ 	u16 producer;
+ 	u16 consumer;
+@@ -1415,6 +1427,10 @@
+ 	u64 tx_timeout_stalls;
+ 	u64 tx_hw_csum_packets;
+ 	u64 tx_sw_csum_packets;
++	u64 tx_tso_packets;
++	u64 tx_tso_segments;
++	u64 tx_sg_packets;
++	bool tx_seg_ready;
+ 	atomic64_t rx_irq_count;
+ 	atomic64_t idm_local_irq_count;
+ 	struct zx279133_rx_stats rx_stats[2];
+--- a/drivers/net/ethernet/zte/zx279133-idm.c
++++ b/drivers/net/ethernet/zte/zx279133-idm.c
+@@ -2777,12 +2777,13 @@
+ 
+ 		if (slot->skb) {
+ 			struct net_device *ndev = slot->ndev;
++			u32 pkts = slot->packets ? slot->packets : 1;
+ 
+ 			if (slot->dma_mapped)
+ 				dma_unmap_single(eth->dev, slot->dma, slot->len,
+ 						 DMA_TO_DEVICE);
+ 			if (ndev) {
+-				dev_sw_netstats_tx_add(ndev, 1, slot->len);
++				dev_sw_netstats_tx_add(ndev, pkts, slot->len);
+ 				for (b = 0; b < ARRAY_SIZE(bql); b++)
+ 					if (bql[b].ndev == ndev)
+ 						break;
+@@ -2798,7 +2799,7 @@
+ 					bql[b].packets = 0;
+ 				}
+ 				bql[b].bytes += slot->len;
+-				bql[b].packets++;
++				bql[b].packets += pkts;
+ 			}
+ 			dev_consume_skb_any(slot->skb);
+ 		} else if (slot->xdpf) {
+@@ -2831,7 +2832,9 @@
+ 		xsk_tx_completed(eth->xsk_pool, xsk_completed);
+ 
+ 	if (!READ_ONCE(eth->tx_stopping) &&
+-	    tx->pending < ZX279133_IDM_TX_DEPTH - 1) {
++	    tx->pending <= (eth->tx_seg_ready ?
++			    ZX279133_IDM_TX_DEPTH - 1 - ZX279133_TX_WAKE_FREE :
++			    ZX279133_IDM_TX_DEPTH - 2)) {
+ 		struct net_device *pon = READ_ONCE(eth->pon_ndev);
+ 		struct net_device *miniolt;
+ 		int p;
+@@ -3171,6 +3174,7 @@
+ 
+ 		if (owner.skb) {
+ 			struct net_device *ndev = owner.ndev;
++			u32 pkts = owner.packets ? owner.packets : 1;
+ 
+ 			if (owner.dma_mapped)
+ 				dma_unmap_single(eth->dev, owner.dma, owner.len,
+@@ -3178,14 +3182,14 @@
+ 			if (ndev) {
+ 				zx279133_stats_tx_dropped(eth, ndev);
+ 				if (ndev == eth->ndev) {
+-					completed_packets[0]++;
++					completed_packets[0] += pkts;
+ 					completed_bytes[0] += owner.len;
+ 				} else if (eth->lan_ndev && ndev == eth->lan_ndev) {
+-					completed_packets[1]++;
++					completed_packets[1] += pkts;
+ 					completed_bytes[1] += owner.len;
+ 				} else if (queue < ndev->num_tx_queues) {
+ 					netdev_tx_completed_queue(netdev_get_tx_queue(ndev, queue),
+-								  1, owner.len);
++								  pkts, owner.len);
+ 				}
+ 			}
+ 			dev_kfree_skb_any(owner.skb);
+--- a/drivers/net/ethernet/zte/zx279133-main.c
++++ b/drivers/net/ethernet/zte/zx279133-main.c
+@@ -1906,6 +1906,36 @@
+ 			return dev_err_probe(dev, -ERANGE,
+ 					     "TX coherent descriptor ring is above 4GiB\n");
+ 
++		if (!eth->is_zx279132) {
++			bool seg_ok = true;
++			unsigned int q, c;
++
++			for (q = 0; q < ZX279133_CPU_TX_QUEUES && seg_ok; q++) {
++				for (c = 0; c < ZX279133_TX_SEG_CHUNKS; c++) {
++					void *buf = dmam_alloc_coherent(
++						dev, ZX279133_TX_SEG_CHUNK_SIZE,
++						&eth->tx[q].seg_chunks_dma[c],
++						GFP_KERNEL);
++					if (!buf ||
++					    upper_32_bits(eth->tx[q].seg_chunks_dma[c] +
++							  ZX279133_TX_SEG_CHUNK_SIZE - 1)) {
++						seg_ok = false;
++						break;
++					}
++					eth->tx[q].seg_chunks[c] = buf;
++				}
++			}
++			eth->tx_seg_ready = seg_ok;
++			if (seg_ok)
++				dev_info(dev,
++					 "IDM TX coherent SG/TSO buffer pool ready (%u queues x %u KiB)\n",
++					 ZX279133_CPU_TX_QUEUES,
++					 (ZX279133_IDM_TX_DEPTH * ZX279133_TX_SEG_BUF_SIZE) >> 10);
++			else
++				dev_warn(dev,
++					 "IDM TX SG/TSO buffer pool allocation incomplete; SG/TSO disabled\n");
++		}
++
+ 		if (eth->has_pon_port) {
+ 			eth->omci_tx_buf = dmam_alloc_coherent(dev,
+ 							       omci_tx_size,
+@@ -2060,6 +2090,16 @@
+ 		ndev->hw_features |= NETIF_F_HW_CSUM;
+ 		ndev->features |= NETIF_F_HW_CSUM;
+ 		ndev->vlan_features |= NETIF_F_HW_CSUM;
++		if (!eth->zx201_tagging && eth->tx_seg_ready) {
++			netdev_features_t tso_feats =
++				NETIF_F_SG | NETIF_F_TSO | NETIF_F_TSO6;
++
++			ndev->hw_features |= tso_feats;
++			ndev->features |= tso_feats;
++			ndev->vlan_features |= tso_feats;
++			netif_set_tso_max_size(ndev, 65535);
++			netif_set_tso_max_segs(ndev, ZX279133_TX_TSO_MAX_SEGS);
++		}
+ 	}
+ 	ndev->hw_features |= NETIF_F_HW_TC;
+ 	ndev->features |= NETIF_F_HW_TC;
+--- a/drivers/net/ethernet/zte/zx279133-netdev.c
++++ b/drivers/net/ethernet/zte/zx279133-netdev.c
+@@ -9,7 +9,9 @@
+ #include <linux/ethtool.h>
+ #include <linux/if_vlan.h>
+ #include <linux/io.h>
++#include <linux/highmem.h>
+ #include <linux/ip.h>
++#include <linux/ipv6.h>
+ #include <linux/netdevice.h>
+ #include <linux/of_mdio.h>
+ #include <linux/phy.h>
+@@ -19,6 +21,10 @@
+ #include <linux/skbuff.h>
+ #include <linux/tcp.h>
+ 
++#include <net/checksum.h>
++#include <net/gso.h>
++#include <net/ip.h>
++#include <net/ip6_checksum.h>
+ #include <net/page_pool/helpers.h>
+ #include <net/xdp.h>
+ #include <net/xdp_sock_drv.h>
+@@ -458,6 +464,401 @@
+ 		iph->protocol == IPPROTO_TCP;
+ }
+ 
++
++static inline void *zx279133_tx_seg_buf(struct zx279133_tx_ring *tx,
++					u16 idx, dma_addr_t *dma_out)
++{
++	unsigned int chunk = idx >> ZX279133_TX_SEG_PER_CHUNK_SHIFT;
++	unsigned int off = (idx & (ZX279133_TX_SEG_PER_CHUNK - 1)) <<
++			   ZX279133_TX_SEG_BUF_SHIFT;
++
++	*dma_out = tx->seg_chunks_dma[chunk] + off;
++	return (u8 *)tx->seg_chunks[chunk] + off;
++}
++
++struct zx279133_tso_cursor {
++	const u8 *head_ptr;
++	unsigned int head_rem;
++	unsigned int frag_idx;
++	unsigned int frag_off;
++	unsigned int nr_frags;
++};
++
++static int zx279133_tso_copy_payload(const struct sk_buff *skb,
++				     struct zx279133_tso_cursor *cur,
++				     u8 *dst, unsigned int len,
++				     bool do_csum, __wsum *csum_out)
++{
++	__wsum csum = 0;
++	unsigned int copied = 0;
++
++	while (len) {
++		const u8 *src;
++		unsigned int chunk;
++		void *vaddr = NULL;
++
++		if (cur->head_rem) {
++			chunk = min(len, cur->head_rem);
++			src = cur->head_ptr;
++			cur->head_ptr += chunk;
++			cur->head_rem -= chunk;
++		} else {
++			const skb_frag_t *frag;
++			unsigned int frag_len;
++
++			if (unlikely(cur->frag_idx >= cur->nr_frags))
++				return -EFAULT;
++			frag = &skb_shinfo(skb)->frags[cur->frag_idx];
++			frag_len = skb_frag_size(frag) - cur->frag_off;
++			chunk = min(len, frag_len);
++			vaddr = kmap_local_page(skb_frag_page(frag));
++			src = (const u8 *)vaddr + skb_frag_off(frag) + cur->frag_off;
++			cur->frag_off += chunk;
++			if (cur->frag_off == skb_frag_size(frag)) {
++				cur->frag_idx++;
++				cur->frag_off = 0;
++			}
++		}
++
++		if (do_csum) {
++			__wsum part = csum_partial_copy_nocheck(src, dst, chunk);
++
++			csum = csum_block_add(csum, part, copied);
++		} else {
++			memcpy(dst, src, chunk);
++		}
++		if (vaddr)
++			kunmap_local(vaddr);
++
++		dst += chunk;
++		copied += chunk;
++		len -= chunk;
++	}
++
++	if (do_csum)
++		*csum_out = csum;
++	return 0;
++}
++
++static u8 zx279133_resolve_tx_port(struct zx279133_eth *eth,
++				   struct net_device *hw_ndev,
++				   struct net_device *ndev,
++				   bool is_pon_tx)
++{
++	if (eth->multi_port_mode) {
++		if (ndev == eth->ndev ||
++		    (eth->zx201_tagging &&
++		     (ndev == rcu_access_pointer(eth->miniolt_ndev) ||
++		      ndev == rcu_access_pointer(eth->companion_lan_ndev) ||
++		      ndev == rcu_access_pointer(eth->companion_fttr_ndev)))) {
++			return eth->primary_hw_port;
++		} else if (is_pon_tx) {
++			return 6;
++		} else {
++			int p;
++
++			for (p = 0; p < ARRAY_SIZE(eth->phys_ports); p++) {
++				if (eth->phys_ports[p].ndev == ndev)
++					return eth->phys_ports[p].hw_port;
++			}
++			return 4;
++		}
++	}
++	return ndev != hw_ndev ? ZX279133_LAN_TX_PORT : zx279133_tx_port;
++}
++
++static netdev_tx_t zx279133_xmit_gso_fallback(struct sk_buff *skb,
++					      struct net_device *hw_ndev,
++					      struct net_device *ndev)
++{
++	struct zx279133_eth *eth = netdev_priv(hw_ndev);
++	unsigned int queue = skb_get_queue_mapping(skb);
++	struct zx279133_tx_ring *tx = &eth->tx[queue];
++	struct netdev_queue *txq = netdev_get_tx_queue(ndev, queue);
++	unsigned int need = max_t(unsigned int, skb_shinfo(skb)->gso_segs, 2);
++	struct sk_buff *segs, *seg, *next;
++
++	spin_lock_bh(&eth->tx_lock);
++	if (likely(tx->pending))
++		zx279133_idm_tx_reclaim_queue_locked(eth, queue);
++	if (unlikely(ZX279133_IDM_TX_DEPTH - 1 - tx->pending < need)) {
++		netif_stop_subqueue(ndev, queue);
++		txq_trans_update(ndev, txq);
++		zx279133_idm_tx_flush_queue_locked(eth, queue);
++		spin_unlock_bh(&eth->tx_lock);
++		return NETDEV_TX_BUSY;
++	}
++	spin_unlock_bh(&eth->tx_lock);
++
++	segs = skb_gso_segment(skb, 0);
++	if (IS_ERR_OR_NULL(segs)) {
++		zx279133_stats_tx_dropped(eth, ndev);
++		dev_kfree_skb_any(skb);
++		return NETDEV_TX_OK;
++	}
++	dev_consume_skb_any(skb);
++
++	skb_list_walk_safe(segs, seg, next) {
++		skb_mark_not_on_list(seg);
++		if (zx279133_start_xmit_common(seg, hw_ndev, ndev) != NETDEV_TX_OK) {
++			zx279133_stats_tx_dropped(eth, ndev);
++			dev_kfree_skb_any(seg);
++		}
++	}
++	return NETDEV_TX_OK;
++}
++
++/*
++ * Fast in-driver TCP segmentation (TSO/TSO6) using the pre-mapped coherent
++ * per-ring segment buffer pool.  ZX279133 IDM TX descriptors hold a single
++ * flat buffer pointer without hardware scatter-gather or payload TSO, so
++ * segmenting directly into coherent per-slot buffers eliminates ~44x TCP/IP,
++ * netfilter, bridge, DSA, skb allocation, and dma_map_single overhead while
++ * delegating IPv4 TCP checksums to the IDM hardware engine (BIT(15)).
++ */
++static netdev_tx_t zx279133_xmit_tso(struct sk_buff *skb,
++				     struct net_device *hw_ndev,
++				     struct net_device *ndev)
++{
++	struct zx279133_eth *eth = netdev_priv(hw_ndev);
++	unsigned int queue = skb_get_queue_mapping(skb);
++	struct zx279133_tx_ring *tx = &eth->tx[queue];
++	struct netdev_queue *txq = netdev_get_tx_queue(ndev, queue);
++	unsigned short gso_type = skb_shinfo(skb)->gso_type;
++	unsigned int mss = skb_shinfo(skb)->gso_size;
++	bool is_pon_tx = eth->multi_port_mode && ndev == eth->pon_ndev;
++	bool is_ipv4, is_ipv6, ip_id_fixed;
++	__be16 proto;
++	unsigned int network, transport, hlen, payload_len, nsegs;
++	unsigned int min_wire_len;
++	u8 hdr[128];
++	struct tcphdr *th;
++	struct iphdr *iph = NULL;
++	struct ipv6hdr *ip6h = NULL;
++	u32 seq, meta0_base, meta4;
++	u16 ip_id = 0;
++	u8 orig_tcp_flags, tx_port, qid;
++	bool can_hw_csum, arm_reclaim;
++	struct zx279133_tso_cursor cur;
++	unsigned int rem, seg_idx, total_wire_bytes = 0;
++	u16 prod;
++
++	if (!eth->tx_seg_ready || eth->is_zx279132 || eth->zx201_tagging ||
++	    is_pon_tx || skb->encapsulation || skb_has_frag_list(skb) || !mss)
++		return zx279133_xmit_gso_fallback(skb, hw_ndev, ndev);
++
++	if (gso_type & ~(SKB_GSO_TCPV4 | SKB_GSO_TCPV6 | SKB_GSO_TCP_FIXEDID |
++			 SKB_GSO_TCP_ECN | SKB_GSO_DODGY))
++		return zx279133_xmit_gso_fallback(skb, hw_ndev, ndev);
++
++	proto = vlan_get_protocol(skb);
++	is_ipv4 = (gso_type & SKB_GSO_TCPV4) && proto == htons(ETH_P_IP);
++	is_ipv6 = (gso_type & SKB_GSO_TCPV6) && proto == htons(ETH_P_IPV6);
++	if (!is_ipv4 && !is_ipv6)
++		return zx279133_xmit_gso_fallback(skb, hw_ndev, ndev);
++
++	network = skb_network_offset(skb);
++	transport = skb_transport_offset(skb);
++	if (transport <= network ||
++	    !pskb_may_pull(skb, transport + sizeof(struct tcphdr)))
++		return zx279133_xmit_gso_fallback(skb, hw_ndev, ndev);
++
++	hlen = transport + tcp_hdrlen(skb);
++	if (hlen > sizeof(hdr) || hlen >= skb->len ||
++	    hlen + mss > ZX279133_TX_SEG_BUF_SIZE ||
++	    !pskb_may_pull(skb, hlen))
++		return zx279133_xmit_gso_fallback(skb, hw_ndev, ndev);
++
++	payload_len = skb->len - hlen;
++	nsegs = DIV_ROUND_UP(payload_len, mss);
++	if (!nsegs || nsegs > ZX279133_TX_TSO_MAX_SEGS)
++		return zx279133_xmit_gso_fallback(skb, hw_ndev, ndev);
++
++	memcpy(hdr, skb->data, hlen);
++	th = (struct tcphdr *)(hdr + transport);
++	if (is_ipv4) {
++		iph = (struct iphdr *)(hdr + network);
++		if (iph->version != 4 || iph->ihl < 5 ||
++		    transport != network + iph->ihl * 4 ||
++		    iph->protocol != IPPROTO_TCP)
++			return zx279133_xmit_gso_fallback(skb, hw_ndev, ndev);
++		ip_id = ntohs(iph->id);
++	} else {
++		ip6h = (struct ipv6hdr *)(hdr + network);
++		if (ip6h->version != 6 ||
++		    transport != network + sizeof(*ip6h) ||
++		    ip6h->nexthdr != IPPROTO_TCP)
++			return zx279133_xmit_gso_fallback(skb, hw_ndev, ndev);
++	}
++
++	if (unlikely(READ_ONCE(eth->l2br_active_count) > 0))
++		zx279133_nppt_l2br_observe_skb(eth, ndev, skb);
++
++	tx_port = zx279133_resolve_tx_port(eth, hw_ndev, ndev, false);
++	qid = zx279133_skb_sqm_qid(skb, 0, false);
++	meta4 = 0x08000000U | ((u32)(qid & 0x7U) << 16);
++	meta0_base = ZX279133_IDM_TX_CONTROL | ((tx_port & 0xff) << 16);
++	/* DSA conduit frames carry a 4-byte S-VLAN tag stripped by RTL8372N. */
++	min_wire_len = (ndev != hw_ndev && !eth->multi_port_mode) ?
++		       (ETH_ZLEN + VLAN_HLEN) : ETH_ZLEN;
++	can_hw_csum = is_ipv4 && zx279133_tx_hw_csum &&
++		      network <= 63 && transport <= 63;
++
++	seq = ntohl(th->seq);
++	ip_id_fixed = !!(gso_type & SKB_GSO_TCP_FIXEDID);
++	orig_tcp_flags = hdr[transport + 13];
++
++	cur.head_ptr = skb->data + hlen;
++	cur.head_rem = skb_headlen(skb) - hlen;
++	cur.frag_idx = 0;
++	cur.frag_off = 0;
++	cur.nr_frags = skb_shinfo(skb)->nr_frags;
++
++	spin_lock_bh(&eth->tx_lock);
++	if (likely(tx->pending))
++		zx279133_idm_tx_reclaim_queue_locked(eth, queue);
++	if (unlikely(ZX279133_IDM_TX_DEPTH - 1 - tx->pending < nsegs)) {
++		netif_stop_subqueue(ndev, queue);
++		txq_trans_update(ndev, txq);
++		zx279133_idm_tx_flush_queue_locked(eth, queue);
++		spin_unlock_bh(&eth->tx_lock);
++		return NETDEV_TX_BUSY;
++	}
++
++	arm_reclaim = !tx->pending;
++	prod = tx->producer;
++	rem = payload_len;
++
++	for (seg_idx = 0; seg_idx < nsegs; seg_idx++) {
++		unsigned int seg_len = min(rem, mss);
++		unsigned int raw_len = hlen + seg_len;
++		unsigned int wire_len = max(raw_len, min_wire_len);
++		bool is_first = (seg_idx == 0);
++		bool is_last = (seg_idx == nsegs - 1);
++		bool seg_hw_csum = can_hw_csum && raw_len >= min_wire_len;
++		struct zx279133_idm_desc *desc;
++		struct zx279133_tx_slot *slot;
++		dma_addr_t seg_dma;
++		u8 *dst = zx279133_tx_seg_buf(tx, prod, &seg_dma);
++		u8 flags = orig_tcp_flags;
++		u32 length_flags, metadata0;
++		__wsum payload_csum = 0;
++
++		if (!is_last)
++			flags &= ~(u8)(0x01 | 0x08); /* clear FIN | PSH */
++		if (!is_first)
++			flags &= ~(u8)0x80; /* clear CWR */
++		hdr[transport + 13] = flags;
++		th->seq = htonl(seq);
++		th->check = 0;
++
++		if (is_ipv4) {
++			iph->tot_len = htons(raw_len - network);
++			iph->id = htons(ip_id);
++			ip_send_check(iph);
++			if (!ip_id_fixed)
++				ip_id++;
++		} else {
++			ip6h->payload_len = htons(raw_len - (network + sizeof(*ip6h)));
++		}
++
++		if (unlikely(zx279133_tso_copy_payload(skb, &cur, dst + hlen,
++						       seg_len, !seg_hw_csum,
++						       &payload_csum))) {
++			spin_unlock_bh(&eth->tx_lock);
++			zx279133_stats_tx_dropped(eth, ndev);
++			dev_kfree_skb_any(skb);
++			return NETDEV_TX_OK;
++		}
++
++		if (!seg_hw_csum) {
++			unsigned int tcp_len = (hlen - transport) + seg_len;
++			__wsum tcp_csum = csum_partial(hdr + transport,
++						       hlen - transport,
++						       payload_csum);
++
++			if (is_ipv4)
++				th->check = csum_tcpudp_magic(iph->saddr,
++							      iph->daddr,
++							      tcp_len,
++							      IPPROTO_TCP,
++							      tcp_csum);
++			else
++				th->check = csum_ipv6_magic(&ip6h->saddr,
++							     &ip6h->daddr,
++							     tcp_len,
++							     IPPROTO_TCP,
++							     tcp_csum);
++			eth->tx_sw_csum_packets++;
++		} else {
++			eth->tx_hw_csum_packets++;
++		}
++
++		memcpy(dst, hdr, hlen);
++		if (unlikely(wire_len > raw_len))
++			memset(dst + raw_len, 0, wire_len - raw_len);
++
++		desc = eth->tx_descs + (ZX279133_IDM_CPU_TX_FIRST + queue) *
++		       ZX279133_IDM_TX_DEPTH + prod;
++		slot = &tx->slots[prod];
++
++		length_flags = (wire_len << 1) |
++			       (zx279133_tx_selector & 0xff) << 24 |
++			       (zx279133_tx_word4_bit23 ? BIT(23) : 0);
++		metadata0 = meta0_base;
++		if (seg_hw_csum) {
++			length_flags |= BIT(15);
++			metadata0 |= (network * 2) & 0x7f;
++			metadata0 |= ((transport * 2) & 0x7f) << 8;
++		}
++
++		desc->address = cpu_to_le32(lower_32_bits(seg_dma));
++		desc->length_flags = cpu_to_le32(length_flags);
++		desc->metadata[0] = cpu_to_le32(metadata0);
++		desc->metadata[1] = 0;
++		desc->metadata[2] = 0;
++		desc->metadata[3] = 0;
++		desc->metadata[4] = cpu_to_le32(meta4);
++		desc->metadata[5] = 0;
++
++		total_wire_bytes += wire_len;
++		if (is_last) {
++			slot->skb = skb;
++			slot->ndev = ndev;
++			slot->dma = seg_dma;
++			slot->len = total_wire_bytes;
++			slot->packets = nsegs;
++			slot->dma_mapped = false;
++		} else {
++			memset(slot, 0, sizeof(*slot));
++		}
++
++		prod = (prod + 1) & (ZX279133_IDM_TX_DEPTH - 1);
++		seq += seg_len;
++		rem -= seg_len;
++	}
++
++	tx->producer = prod;
++	tx->pending += nsegs;
++	tx->notify_pending += nsegs;
++	eth->tx_tso_packets++;
++	eth->tx_tso_segments += nsegs;
++
++	if (ZX279133_IDM_TX_DEPTH - 1 - tx->pending < ZX279133_TX_TSO_MAX_SEGS) {
++		netif_stop_subqueue(ndev, queue);
++		txq_trans_update(ndev, txq);
++	}
++	netdev_tx_sent_queue(txq, total_wire_bytes);
++	zx279133_idm_tx_flush_queue_locked(eth, queue);
++	spin_unlock_bh(&eth->tx_lock);
++
++	if (arm_reclaim)
++		mod_delayed_work(system_dfl_wq, &eth->tx_reclaim_work,
++				 msecs_to_jiffies(ZX279133_TX_RECLAIM_DELAY_MS));
++
++	return NETDEV_TX_OK;
++}
++
+ netdev_tx_t zx279133_start_xmit_common(struct sk_buff *skb,
+ 				       struct net_device *hw_ndev,
+ 				       struct net_device *ndev)
+@@ -468,7 +869,7 @@
+ 	struct netdev_queue *txq = netdev_get_tx_queue(ndev, queue);
+ 	struct zx279133_idm_desc *desc;
+ 	struct zx279133_tx_slot *slot;
+-	dma_addr_t dma;
++	dma_addr_t dma = 0;
+ 	u16 producer;
+ 	u8 tx_port;
+ 	u32 pon_ctrl = 0;
+@@ -476,6 +877,11 @@
+ 	bool arm_reclaim;
+ 	bool hw_csum = false;
+ 	bool sw_csum = false;
++	bool use_seg_buf = false;
++	unsigned int wire_len = 0;
++
++	if (skb_is_gso(skb))
++		return zx279133_xmit_tso(skb, hw_ndev, ndev);
+ 
+ 	spin_lock_bh(&eth->tx_lock);
+ 	/*
+@@ -499,11 +905,28 @@
+ 	}
+ 	spin_unlock_bh(&eth->tx_lock);
+ 
+-	if (skb_linearize(skb))
+-		goto drop;
++	if (skb_is_nonlinear(skb) && eth->tx_seg_ready && !eth->is_zx279132 &&
++	    !eth->zx201_tagging && !is_pon_tx &&
++	    skb->len <= ZX279133_TX_SEG_BUF_SIZE) {
++		unsigned int sg_min_len = (ndev != hw_ndev && !eth->multi_port_mode) ?
++					  (ETH_ZLEN + VLAN_HLEN) : ETH_ZLEN;
++
++		if (skb->ip_summed == CHECKSUM_PARTIAL) {
++			hw_csum = zx279133_tx_hw_csum && skb->len >= sg_min_len &&
++				  zx279133_tx_csum_supported(skb);
++		}
++		if (hw_csum || skb->ip_summed != CHECKSUM_PARTIAL) {
++			use_seg_buf = true;
++			wire_len = max_t(unsigned int, skb->len, sg_min_len);
++		}
++	}
++	if (!use_seg_buf) {
++		if (skb_linearize(skb))
++			goto drop;
++	}
+ 	if (unlikely(READ_ONCE(eth->l2br_active_count) > 0))
+ 		zx279133_nppt_l2br_observe_skb(eth, ndev, skb);
+-	{
++	if (!use_seg_buf) {
+ 		bool is_miniolt_tx = eth->zx201_tagging &&
+ 			ndev == rcu_access_pointer(eth->miniolt_ndev);
+ 		bool is_comp_lan_tx = eth->zx201_tagging &&
+@@ -553,6 +976,7 @@
+ 			zx279133_stats_tx_dropped(eth, ndev);
+ 			return NETDEV_TX_OK;
+ 		}
++		wire_len = skb->len;
+ 	}
+ 	if (eth->multi_port_mode) {
+ 		if (ndev == eth->ndev ||
+@@ -594,9 +1018,11 @@
+ 		}
+ 	}
+ 
+-	dma = dma_map_single(eth->dev, skb->data, skb->len, DMA_TO_DEVICE);
+-	if (dma_mapping_error(eth->dev, dma))
+-		goto drop;
++	if (!use_seg_buf) {
++		dma = dma_map_single(eth->dev, skb->data, wire_len, DMA_TO_DEVICE);
++		if (dma_mapping_error(eth->dev, dma))
++			goto drop;
++	}
+ 
+ 	spin_lock_bh(&eth->tx_lock);
+ 	if (unlikely(tx->pending >= ZX279133_IDM_TX_DEPTH - 1))
+@@ -606,20 +1032,34 @@
+ 		txq_trans_update(ndev, txq);
+ 		zx279133_idm_tx_flush_queue_locked(eth, queue);
+ 		spin_unlock_bh(&eth->tx_lock);
+-		dma_unmap_single(eth->dev, dma, skb->len, DMA_TO_DEVICE);
++		if (!use_seg_buf)
++			dma_unmap_single(eth->dev, dma, wire_len, DMA_TO_DEVICE);
+ 		zx279133_stats_tx_dropped(eth, ndev);
+ 		dev_kfree_skb_any(skb);
+ 		return NETDEV_TX_OK;
+ 	}
+ 
+ 	producer = tx->producer;
++	if (use_seg_buf) {
++		u8 *dst = zx279133_tx_seg_buf(tx, producer, &dma);
++
++		if (unlikely(skb_copy_bits(skb, 0, dst, skb->len))) {
++			spin_unlock_bh(&eth->tx_lock);
++			zx279133_stats_tx_dropped(eth, ndev);
++			dev_kfree_skb_any(skb);
++			return NETDEV_TX_OK;
++		}
++		if (unlikely(wire_len > skb->len))
++			memset(dst + skb->len, 0, wire_len - skb->len);
++		eth->tx_sg_packets++;
++	}
+ 	desc = eth->tx_descs + (ZX279133_IDM_CPU_TX_FIRST + queue) *
+ 		ZX279133_IDM_TX_DEPTH + producer;
+ 	slot = &tx->slots[producer];
+ 	memset(desc, 0, sizeof(*desc));
+ 	desc->address = cpu_to_le32(lower_32_bits(dma));
+ 	{
+-		u32 length_flags = (skb->len << 1) |
++		u32 length_flags = (wire_len << 1) |
+ 				   (zx279133_tx_selector & 0xff) << 24 |
+ 				   (zx279133_tx_word4_bit23 ? BIT(23) : 0);
+ 		u32 metadata0 = ZX279133_IDM_TX_CONTROL |
+@@ -714,8 +1154,9 @@
+ 	slot->skb = skb;
+ 	slot->ndev = ndev;
+ 	slot->dma = dma;
+-	slot->len = skb->len;
+-	slot->dma_mapped = true;
++	slot->len = wire_len;
++	slot->packets = 1;
++	slot->dma_mapped = !use_seg_buf;
+ 	if (hw_csum)
+ 		eth->tx_hw_csum_packets++;
+ 	else if (sw_csum)
+@@ -729,7 +1170,7 @@
+ 		netif_stop_subqueue(ndev, queue);
+ 		txq_trans_update(ndev, txq);
+ 	}
+-	if (__netdev_tx_sent_queue(txq, skb->len, netdev_xmit_more()))
++	if (__netdev_tx_sent_queue(txq, wire_len, netdev_xmit_more()))
+ 		zx279133_idm_tx_flush_queue_locked(eth, queue);
+ 	spin_unlock_bh(&eth->tx_lock);
+ 
+@@ -1584,6 +2025,9 @@
+ 	ZX279133_STAT_TX1_COMPLETED,
+ 	ZX279133_STAT_TX_HW_CSUM_PACKETS,
+ 	ZX279133_STAT_TX_SW_CSUM_PACKETS,
++	ZX279133_STAT_TX_TSO_PACKETS,
++	ZX279133_STAT_TX_TSO_SEGMENTS,
++	ZX279133_STAT_TX_SG_PACKETS,
+ 	ZX279133_STAT_RX_IRQ_COUNT,
+ 	ZX279133_STAT_IDM_LOCAL_IRQ_COUNT,
+ 	ZX279133_STAT_IDM_WIFI_IRQ_COUNT,
+@@ -1662,6 +2106,9 @@
+ 	"tx_queue_1_completed",
+ 	"tx_hw_csum_packets",
+ 	"tx_sw_csum_packets",
++	"tx_tso_packets",
++	"tx_tso_segments",
++	"tx_sg_packets",
+ 	"rx_irq_count",
+ 	"idm_local_irq_count",
+ 	"idm_wifi_irq_count",
+@@ -1815,6 +2262,9 @@
+ 	data[ZX279133_STAT_TX1_COMPLETED] = eth->tx[1].completed;
+ 	data[ZX279133_STAT_TX_HW_CSUM_PACKETS] = eth->tx_hw_csum_packets;
+ 	data[ZX279133_STAT_TX_SW_CSUM_PACKETS] = eth->tx_sw_csum_packets;
++	data[ZX279133_STAT_TX_TSO_PACKETS] = eth->tx_tso_packets;
++	data[ZX279133_STAT_TX_TSO_SEGMENTS] = eth->tx_tso_segments;
++	data[ZX279133_STAT_TX_SG_PACKETS] = eth->tx_sg_packets;
+ 	spin_unlock_bh(&eth->tx_lock);
+ 	data[ZX279133_STAT_RX_IRQ_COUNT] = atomic64_read(&eth->rx_irq_count);
+ 	data[ZX279133_STAT_IDM_LOCAL_IRQ_COUNT] =
+@@ -2755,6 +3205,10 @@
+ 	ndev->features = eth->ndev->features & ~NETIF_F_HW_VLAN_CTAG_FILTER;
+ 	ndev->hw_features = eth->ndev->hw_features & ~NETIF_F_HW_VLAN_CTAG_FILTER;
+ 	ndev->vlan_features = eth->ndev->vlan_features;
++	if (ndev->features & (NETIF_F_TSO | NETIF_F_TSO6)) {
++		netif_set_tso_max_size(ndev, 65535);
++		netif_set_tso_max_segs(ndev, ZX279133_TX_TSO_MAX_SEGS);
++	}
+ 	eth_hw_addr_set(ndev, eth->ndev->dev_addr);
+ 	netif_carrier_off(ndev);
+ 
