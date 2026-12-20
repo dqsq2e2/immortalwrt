@@ -756,9 +756,15 @@ var STYLESHEET = (function() {
 		'--zsqm-neutral-fg:var(--v-text-2, #334155);',
 		'--zsqm-btn-pri-bg:var(--v-accent-fill, #1d4ed8);',
 		'--zsqm-btn-pri-ink:var(--v-accent-fill-ink, #ffffff);',
-		'--zsqm-btn-ok-bg:var(--v-ok, #0f766e);',
-		'--zsqm-btn-err-bg:var(--v-err, #b91c1c);',
+		'--zsqm-btn-ok-bg:var(--v-accent-fill, #1d4ed8);',
+		'--zsqm-btn-ok-ink:var(--v-accent-fill-ink, #ffffff);',
+		'--zsqm-btn-err-bg:var(--v-err-soft, #fee2e2);',
+		'--zsqm-btn-err-fg:var(--v-err-text, #991b1b);',
+		'--zsqm-btn-err-border:var(--v-err, #fca5a5);',
 		'--zsqm-btn-on-solid:#ffffff;',
+		'--zsqm-seg-bg:var(--v-seg-bg, #f1f5f9);',
+		'--zsqm-seg-on:var(--v-seg-on, #ffffff);',
+		'--zsqm-seg-ring:var(--v-seg-on-ring, 0 1px 2px rgba(15,23,42,0.08));',
 		'--zsqm-qbar-ok:var(--v-ok, #10b981);',
 		'--zsqm-qbar-err:var(--v-err, #ef4444);'
 	].join('');
@@ -804,9 +810,15 @@ var STYLESHEET = (function() {
 		'--zsqm-neutral-fg:var(--v-text-2, #e2e8f0);',
 		'--zsqm-btn-pri-bg:var(--v-accent-fill, #1d4ed8);',
 		'--zsqm-btn-pri-ink:var(--v-accent-fill-ink, #ffffff);',
-		'--zsqm-btn-ok-bg:#0f766e;',
-		'--zsqm-btn-err-bg:#b91c1c;',
+		'--zsqm-btn-ok-bg:var(--v-accent-fill, #1d4ed8);',
+		'--zsqm-btn-ok-ink:var(--v-accent-fill-ink, #ffffff);',
+		'--zsqm-btn-err-bg:var(--v-err-soft, #3f1a22);',
+		'--zsqm-btn-err-fg:var(--v-err-text, #fca5a5);',
+		'--zsqm-btn-err-border:var(--v-err, #7f2d3c);',
 		'--zsqm-btn-on-solid:#ffffff;',
+		'--zsqm-seg-bg:var(--v-seg-bg, #181e29);',
+		'--zsqm-seg-on:var(--v-seg-on, #252d3b);',
+		'--zsqm-seg-ring:var(--v-seg-on-ring, 0 1px 2px rgba(0,0,0,0.28));',
 		'--zsqm-qbar-ok:var(--v-ok, #34d399);',
 		'--zsqm-qbar-err:var(--v-err, #f87171);'
 	].join('');
@@ -815,43 +827,64 @@ var STYLESHEET = (function() {
 		'.zsqm-wrap, .zsqm-modal { ' + lightTokens + ' color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }',
 		'@media (prefers-color-scheme: dark) { :root:not([data-darkmode="false"]):not([data-argon-mode="light"]) .zsqm-wrap, :root:not([data-darkmode="false"]):not([data-argon-mode="light"]) .zsqm-modal { ' + darkTokens + ' color-scheme: dark; } }',
 		':root[data-darkmode="true"] .zsqm-wrap, :root[data-darkmode="true"] .zsqm-modal, :root[data-argon-mode="dark"] .zsqm-wrap, :root[data-argon-mode="dark"] .zsqm-modal, body.dark .zsqm-wrap, body.dark .zsqm-modal, .dark-mode .zsqm-wrap, .dark-mode .zsqm-modal { ' + darkTokens + ' color-scheme: dark; }',
-		'.zsqm-wrap { background:transparent; color:var(--zsqm-text); margin-bottom:18px; }',
+		'.zsqm-wrap { background:transparent; color:var(--zsqm-text); margin-bottom:16px; }',
 		'.zsqm-wrap a, .zsqm-modal a { color:var(--zsqm-accent-text); text-decoration:none; }',
 		'.zsqm-wrap a:hover, .zsqm-modal a:hover { text-decoration:underline; }',
 		'.zsqm-wrap label, .zsqm-modal label { color:inherit; }',
-		'.zsqm-hero { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:12px 16px; border-radius:12px; background:var(--zsqm-surface); color:var(--zsqm-text); border:1px solid var(--zsqm-border); margin-bottom:14px; box-shadow:0 1px 3px rgba(15,23,42,0.06); }',
-		'.zsqm-hero-title { font-size:17px; font-weight:700; letter-spacing:0.2px; display:flex; flex-wrap:wrap; align-items:center; gap:10px; color:var(--zsqm-text); }',
+		'.zsqm-hero { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px; border-radius:12px; background:var(--zsqm-surface); color:var(--zsqm-text); border:1px solid var(--zsqm-border-soft); margin-bottom:14px; }',
+		'.zsqm-hero-title { font-size:16px; font-weight:700; letter-spacing:0.1px; display:flex; flex-wrap:wrap; align-items:center; gap:9px; color:var(--zsqm-text); }',
 		'.zsqm-pill { display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600; }',
 		'.zsqm-pill-ok { background:var(--zsqm-ok-bg); color:var(--zsqm-ok-fg); border:1px solid var(--zsqm-ok-border); }',
 		'.zsqm-pill-warn { background:var(--zsqm-warn-bg); color:var(--zsqm-warn-fg); border:1px solid var(--zsqm-warn-border); }',
-		'.zsqm-pill-off { background:var(--zsqm-neutral-bg); color:var(--zsqm-neutral-fg); border:1px solid var(--zsqm-neutral-border); }',
-		'.zsqm-pill-click { cursor:pointer; transition:opacity .15s ease, transform .12s ease; }',
-		'.zsqm-pill-click:hover { opacity:0.86; transform:translateY(-1px); }',
-		'.zsqm-db-card { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:12px 14px; border-radius:10px; background:var(--zsqm-surface-alt); border:1px solid var(--zsqm-border); margin-bottom:12px; }',
+		'.zsqm-pill-off { background:var(--zsqm-neutral-bg); color:var(--zsqm-neutral-fg); border:1px solid var(--zsqm-border-soft); }',
+		'.zsqm-pill-click { cursor:pointer; transition:opacity .15s ease; }',
+		'.zsqm-pill-click:hover { opacity:0.82; }',
+		'.zsqm-segbar { display:flex; flex-wrap:wrap; align-items:center; gap:4px; padding:4px; border-radius:12px; background:var(--zsqm-seg-bg); border:1px solid var(--zsqm-border-soft); margin-bottom:16px; width:fit-content; max-width:100%; }',
+		'.zsqm-seg { cursor:pointer; display:inline-flex; align-items:center; gap:6px; padding:7px 14px; border-radius:9px; border:1px solid transparent; background:transparent; color:var(--zsqm-text-sec); font-size:13px; font-weight:500; line-height:1.25; transition:all 0.14s ease; white-space:nowrap; }',
+		'.zsqm-seg:hover { color:var(--zsqm-text); background:var(--zsqm-surface-hover); }',
+		'.zsqm-seg.is-active { background:var(--zsqm-seg-on); color:var(--zsqm-accent-text); font-weight:600; box-shadow:var(--zsqm-seg-ring); border-color:var(--zsqm-border-soft); }',
+		'.zsqm-seg-cnt { font-size:11px; font-weight:600; padding:1px 6px; border-radius:999px; background:var(--zsqm-surface-subtle); color:var(--zsqm-text-muted); font-variant-numeric:tabular-nums; }',
+		'.zsqm-seg.is-active .zsqm-seg-cnt { background:var(--zsqm-surface-active); color:var(--zsqm-accent-text); }',
+		'.zsqm-seg-div { width:1px; height:18px; background:var(--zsqm-border-soft); margin:0 4px; flex-shrink:0; }',
+		'@media (max-width: 720px) { .zsqm-segbar { width:100%; } .zsqm-seg { flex:1 1 auto; justify-content:center; padding:7px 10px; font-size:12.5px; } .zsqm-seg-div { display:none; } }',
+		'.zsqm-db-card { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; border-radius:10px; background:var(--zsqm-surface-alt); border:1px solid var(--zsqm-border-soft); margin-bottom:16px; }',
 		'.zsqm-db-card-main { display:flex; align-items:center; gap:12px; min-width:0; flex:1 1 280px; }',
-		'.zsqm-db-icon-box { width:40px; height:40px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; border:1px solid var(--zsqm-border); background:var(--zsqm-surface); color:var(--zsqm-text-muted); }',
+		'.zsqm-db-icon-box { width:38px; height:38px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; border:1px solid var(--zsqm-border-soft); background:var(--zsqm-surface); color:var(--zsqm-text-muted); }',
 		'.zsqm-db-icon-box.is-ok { background:var(--zsqm-ok-bg); border-color:var(--zsqm-ok-border); color:var(--zsqm-ok-fg); }',
 		'.zsqm-db-icon-box.is-warn { background:var(--zsqm-warn-bg); border-color:var(--zsqm-warn-border); color:var(--zsqm-warn-fg); }',
 		'.zsqm-db-icon-box.is-err { background:var(--zsqm-err-bg); border-color:var(--zsqm-err-border); color:var(--zsqm-err-fg); }',
 		'.zsqm-btn-icon { display:inline-flex !important; align-items:center; gap:5px; }',
 		'.zsqm-inline-meta { display:inline-flex; align-items:center; gap:4px; vertical-align:middle; }',
-		'.zsqm-nav { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr)); gap:10px; margin-bottom:16px; }',
-		'.zsqm-tab { cursor:pointer; padding:12px 14px; border-radius:12px; background:var(--zsqm-surface); color:var(--zsqm-text); border:1.5px solid var(--zsqm-border); transition:all 0.16s ease; display:flex; flex-direction:column; gap:4px; }',
-		'.zsqm-tab:hover { background:var(--zsqm-surface-hover); color:var(--zsqm-text); border-color:var(--zsqm-accent-border); transform:translateY(-1px); }',
-		'.zsqm-tab.is-active { background:var(--zsqm-surface-active); color:var(--zsqm-text); border-color:var(--zsqm-accent); box-shadow:0 2px 10px rgba(0,0,0,0.08); }',
-		'.zsqm-tab-head { font-size:13.5px; font-weight:700; color:var(--zsqm-text); display:flex; justify-content:space-between; align-items:center; gap:6px; }',
-		'.zsqm-tab-meta { font-size:11.5px; color:var(--zsqm-text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }',
-		'.zsqm-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr)); gap:12px; margin-bottom:14px; }',
-		'.zsqm-card { background:var(--zsqm-surface); color:var(--zsqm-text); border:1px solid var(--zsqm-border); border-radius:12px; padding:15px 16px; box-shadow:0 1px 3px rgba(15,23,42,0.06); }',
-		'.zsqm-kpi-lbl { font-size:12px; color:var(--zsqm-text-muted); font-weight:600; margin-bottom:6px; }',
-		'.zsqm-kpi-val { font-size:19px; font-weight:700; color:var(--zsqm-text); line-height:1.25; }',
-		'.zsqm-kpi-foot { font-size:11.5px; color:var(--zsqm-text-muted); margin-top:6px; }',
-		'.zsqm-sec-hd { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; }',
-		'.zsqm-sec-title { font-size:14.5px; font-weight:700; color:var(--zsqm-text); }',
-		'.zsqm-qrow { display:grid; grid-template-columns:172px 1fr 100px 92px; align-items:center; gap:10px; padding:7px 6px; border-radius:6px; background:var(--zsqm-surface); color:var(--zsqm-text); border-bottom:1px dashed var(--zsqm-border-soft); font-size:12.5px; }',
+		'.zsqm-kpis { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:12px; margin-bottom:16px; }',
+		'@media (max-width: 1024px) { .zsqm-kpis { grid-template-columns:repeat(2, minmax(0, 1fr)); } }',
+		'@media (max-width: 560px) { .zsqm-kpis { grid-template-columns:1fr; } }',
+		'.zsqm-card { background:var(--zsqm-surface); color:var(--zsqm-text); border:1px solid var(--zsqm-border-soft); border-radius:12px; padding:18px 20px; }',
+		'.zsqm-kpi-card { background:var(--zsqm-surface); color:var(--zsqm-text); border:1px solid var(--zsqm-border-soft); border-radius:12px; padding:14px 16px; display:flex; flex-direction:column; gap:5px; }',
+		'.zsqm-kpi-card.is-link { cursor:pointer; transition:border-color 0.15s ease; }',
+		'.zsqm-kpi-card.is-link:hover { border-color:var(--zsqm-accent-border); }',
+		'.zsqm-kpi-lbl { font-size:12px; color:var(--zsqm-text-muted); font-weight:500; }',
+		'.zsqm-kpi-val { font-size:18px; font-weight:700; color:var(--zsqm-text); line-height:1.25; font-variant-numeric:tabular-nums; }',
+		'.zsqm-kpi-foot { font-size:12px; color:var(--zsqm-text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }',
+		'.zsqm-sec-hd { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 16px; margin-bottom:14px; }',
+		'.zsqm-sec-hd-left { min-width:0; flex:0 1 auto; }',
+		'.zsqm-sec-title { font-size:14.5px; font-weight:700; color:var(--zsqm-text); display:flex; flex-wrap:wrap; align-items:center; gap:8px; }',
+		'.zsqm-link-btn { background:none !important; border:none !important; padding:2px 4px !important; min-height:0 !important; color:var(--zsqm-accent-text) !important; font-size:12.5px; font-weight:600; cursor:pointer; }',
+		'.zsqm-link-btn:hover { text-decoration:underline; }',
+		'.zsqm-help { border:1px solid var(--zsqm-border-soft); border-radius:12px; background:var(--zsqm-surface); margin-bottom:16px; overflow:hidden; }',
+		'.zsqm-help > summary { cursor:pointer; list-style:none; padding:12px 18px; font-size:13px; font-weight:600; color:var(--zsqm-text-sec); display:flex; align-items:center; justify-content:space-between; gap:8px; user-select:none; }',
+		'.zsqm-help > summary::-webkit-details-marker { display:none; }',
+		'.zsqm-help > summary:hover { background:var(--zsqm-surface-hover); color:var(--zsqm-text); }',
+		'.zsqm-help > summary::after { content:"展开 ▾"; font-size:11.5px; font-weight:500; color:var(--zsqm-text-muted); }',
+		'.zsqm-help[open] > summary { border-bottom:1px solid var(--zsqm-border-soft); color:var(--zsqm-text); }',
+		'.zsqm-help[open] > summary::after { content:"收起 ▴"; }',
+		'.zsqm-help-body { padding:14px 18px; display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px 20px; font-size:12.5px; line-height:1.6; color:var(--zsqm-text-sec); }',
+		'.zsqm-help-item strong { display:block; color:var(--zsqm-text); font-size:12.5px; margin-bottom:2px; }',
+		'.zsqm-qrow { display:grid; grid-template-columns:180px 1fr 110px 96px; align-items:center; gap:12px; padding:9px 4px; background:transparent; color:var(--zsqm-text); border-bottom:1px solid var(--zsqm-border-soft); font-size:12.5px; }',
 		'.zsqm-qrow:last-child { border-bottom:none; }',
-		'.zsqm-bar-bg { height:9px; border-radius:999px; background:var(--zsqm-bar-track); overflow:hidden; }',
+		'.zsqm-bar-bg { height:8px; border-radius:999px; background:var(--zsqm-bar-track); overflow:hidden; }',
 		'.zsqm-bar-fill { height:100%; border-radius:999px; transition:width 0.25s ease; }',
+		'.zsqm-overview-map-wrap .cbi-map > .cbi-section { margin-top:0 !important; }',
+		'.zsqm-overview-map-wrap .cbi-value-description { font-size:12px; color:var(--zsqm-text-muted); margin-top:4px; line-height:1.45; }',
 		'.zsqm-chips { display:flex; flex-wrap:wrap; gap:8px; }',
 		'.zsqm-chip { display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:8px; font-size:12px; background:var(--zsqm-surface-subtle); color:var(--zsqm-text); border:1px solid var(--zsqm-border); }',
 		'.zsqm-appico { display:inline-block; width:16px; height:16px; flex:0 0 16px; border-radius:3px; background-repeat:no-repeat; }',
@@ -914,13 +947,12 @@ var STYLESHEET = (function() {
 		'.zsqm-qbar { height:6px; border-radius:999px; background:var(--zsqm-bar-track); overflow:hidden; margin-top:4px; }',
 		'.zsqm-qbar-fill { height:100%; border-radius:999px; transition:width .25s ease; }',
 		'.zsqm-muted { color:var(--zsqm-text-muted); font-size:12px; }',
-		'.zsqm-wrap .cbi-button, .zsqm-modal .cbi-button { background:var(--zsqm-surface-subtle) !important; color:var(--zsqm-text) !important; border:1px solid var(--zsqm-border) !important; border-radius:7px; padding:5px 12px; height:auto; min-height:30px; line-height:1.35; font-size:12.5px; font-weight:600; text-transform:none; box-shadow:none; }',
+		'.zsqm-wrap .cbi-button, .zsqm-modal .cbi-button { background:var(--zsqm-surface) !important; color:var(--zsqm-text) !important; border:1px solid var(--zsqm-border) !important; border-radius:8px; padding:5px 12px; height:auto; min-height:30px; line-height:1.35; font-size:12.5px; font-weight:600; text-transform:none; box-shadow:none; }',
 		'.zsqm-wrap .cbi-button:not(.cbi-button-action):not(.cbi-button-add):not(.cbi-button-apply):not(.cbi-button-save):not(.cbi-button-positive):not(.cbi-button-remove):not(.cbi-button-negative):hover, .zsqm-modal .cbi-button:not(.cbi-button-action):not(.cbi-button-add):not(.cbi-button-apply):not(.cbi-button-save):not(.cbi-button-positive):not(.cbi-button-remove):not(.cbi-button-negative):hover { background:var(--zsqm-surface-hover) !important; color:var(--zsqm-text) !important; border-color:var(--zsqm-accent-border) !important; }',
-		'.zsqm-wrap .cbi-button.cbi-button-action, .zsqm-modal .cbi-button.cbi-button-action, .zsqm-wrap .cbi-button.cbi-button-add, .zsqm-modal .cbi-button.cbi-button-add { background:var(--zsqm-btn-pri-bg) !important; color:var(--zsqm-btn-pri-ink) !important; border-color:var(--zsqm-btn-pri-bg) !important; }',
-		'.zsqm-wrap .cbi-button.cbi-button-apply, .zsqm-modal .cbi-button.cbi-button-apply, .zsqm-wrap .cbi-button.cbi-button-save, .zsqm-modal .cbi-button.cbi-button-save, .zsqm-wrap .cbi-button.cbi-button-positive, .zsqm-modal .cbi-button.cbi-button-positive { background:var(--zsqm-btn-ok-bg) !important; color:var(--zsqm-btn-on-solid) !important; border-color:var(--zsqm-btn-ok-bg) !important; }',
-		'.zsqm-wrap .cbi-button.cbi-button-remove, .zsqm-modal .cbi-button.cbi-button-remove, .zsqm-wrap .cbi-button.cbi-button-negative, .zsqm-modal .cbi-button.cbi-button-negative { background:var(--zsqm-btn-err-bg) !important; color:var(--zsqm-btn-on-solid) !important; border-color:var(--zsqm-btn-err-bg) !important; }',
-		'.zsqm-wrap .cbi-button.cbi-button-action:hover, .zsqm-modal .cbi-button.cbi-button-action:hover, .zsqm-wrap .cbi-button.cbi-button-add:hover, .zsqm-modal .cbi-button.cbi-button-add:hover { filter:brightness(0.94); color:var(--zsqm-btn-pri-ink) !important; }',
-		'.zsqm-wrap .cbi-button.cbi-button-apply:hover, .zsqm-modal .cbi-button.cbi-button-apply:hover, .zsqm-wrap .cbi-button.cbi-button-save:hover, .zsqm-modal .cbi-button.cbi-button-save:hover, .zsqm-wrap .cbi-button.cbi-button-positive:hover, .zsqm-modal .cbi-button.cbi-button-positive:hover, .zsqm-wrap .cbi-button.cbi-button-remove:hover, .zsqm-modal .cbi-button.cbi-button-remove:hover, .zsqm-wrap .cbi-button.cbi-button-negative:hover, .zsqm-modal .cbi-button.cbi-button-negative:hover { filter:brightness(0.92); color:var(--zsqm-btn-on-solid) !important; }',
+		'.zsqm-wrap .cbi-button.cbi-button-action, .zsqm-modal .cbi-button.cbi-button-action, .zsqm-wrap .cbi-button.cbi-button-add, .zsqm-modal .cbi-button.cbi-button-add, .zsqm-wrap .cbi-button.cbi-button-apply, .zsqm-modal .cbi-button.cbi-button-apply, .zsqm-wrap .cbi-button.cbi-button-save, .zsqm-modal .cbi-button.cbi-button-save, .zsqm-wrap .cbi-button.cbi-button-positive, .zsqm-modal .cbi-button.cbi-button-positive { background:var(--zsqm-btn-pri-bg) !important; color:var(--zsqm-btn-pri-ink) !important; border-color:var(--zsqm-btn-pri-bg) !important; }',
+		'.zsqm-wrap .cbi-button.cbi-button-remove, .zsqm-modal .cbi-button.cbi-button-remove, .zsqm-wrap .cbi-button.cbi-button-negative, .zsqm-modal .cbi-button.cbi-button-negative { background:var(--zsqm-btn-err-bg) !important; color:var(--zsqm-btn-err-fg) !important; border-color:var(--zsqm-btn-err-border) !important; }',
+		'.zsqm-wrap .cbi-button.cbi-button-action:hover, .zsqm-modal .cbi-button.cbi-button-action:hover, .zsqm-wrap .cbi-button.cbi-button-add:hover, .zsqm-modal .cbi-button.cbi-button-add:hover, .zsqm-wrap .cbi-button.cbi-button-apply:hover, .zsqm-modal .cbi-button.cbi-button-apply:hover, .zsqm-wrap .cbi-button.cbi-button-save:hover, .zsqm-modal .cbi-button.cbi-button-save:hover, .zsqm-wrap .cbi-button.cbi-button-positive:hover, .zsqm-modal .cbi-button.cbi-button-positive:hover { filter:brightness(0.94); color:var(--zsqm-btn-pri-ink) !important; }',
+		'.zsqm-wrap .cbi-button.cbi-button-remove:hover, .zsqm-modal .cbi-button.cbi-button-remove:hover, .zsqm-wrap .cbi-button.cbi-button-negative:hover, .zsqm-modal .cbi-button.cbi-button-negative:hover { filter:brightness(0.94); }',
 		'.zsqm-wrap .zsqm-btn-sm, .zsqm-modal .zsqm-btn-sm { min-width:auto !important; width:auto !important; height:auto !important; min-height:0 !important; line-height:1.35 !important; padding:4px 10px !important; font-size:12px !important; white-space:nowrap; }',
 		'.zsqm-wrap input.cbi-input-text, .zsqm-wrap select.cbi-input-select, .zsqm-modal input:not([type="checkbox"]):not([type="radio"]):not(.cbi-button), .zsqm-modal select, .zsqm-modal textarea { background-color:var(--zsqm-input-bg); color:var(--zsqm-text); border:1px solid var(--zsqm-border); border-radius:6px; padding:5px 8px; height:auto; min-height:32px; line-height:1.4; max-width:100%; min-width:0; box-sizing:border-box; }',
 		'.zsqm-wrap select.cbi-input-select, .zsqm-modal select, .zsqm-field select { background-color:var(--zsqm-input-bg) !important; background-image:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'12\' height=\'12\' viewBox=\'0 0 12 12\'%3E%3Cpath fill=\'%2364748b\' d=\'M2.5 4.5 6 8l3.5-3.5z\'/%3E%3C/svg%3E") !important; background-repeat:no-repeat !important; background-position:right 8px center !important; background-size:12px 12px !important; padding:5px 28px 5px 8px !important; min-height:32px; height:auto !important; line-height:1.4 !important; appearance:none; -webkit-appearance:none; }',
@@ -941,6 +973,7 @@ var STYLESHEET = (function() {
 
 return view.extend({
 	activePanel: 'overview',
+	helpOpen: false,
 	selectedMac: 'ALL',
 	pieDimension: 'app',
 	histRangeMode: 'today',
@@ -1289,111 +1322,127 @@ return view.extend({
 		var dbInfo = describeOafDb(cfg);
 		var uciEn = uci.get('sqm-npu', 'wan', 'enabled') === '1';
 		var activeRules = (ms.rules || []).filter(function(r) { return !!r.active; }).length;
-		var modeText = !enabled
-			? '未启用 · 八队列均匀直通 (4096 B)'
-			: (queueSplit
-				? ('OAF 队列划分生效 · ' + totalOaf + ' 条规则')
-				: (isBalanced
-					? '均衡直通模式 · 八队列 4096 B'
-					: '均匀八队列 DWRR · 待加载 OAF 规则'));
-		var modeCls = !enabled ? 'zsqm-pill-off' : (queueSplit ? 'zsqm-pill-ok' : 'zsqm-pill-warn');
+		var clientCnt = (ms.clients || []).length;
+		var capUsed = Number(cfg.cap_buckets) || 0;
+		var showPollBtn = (self.activePanel !== 'settings' && self.activePanel !== 'rules');
 
-		var tabs = [
-			{
-				id: 'overview',
-				title: '1 · 流控总览',
-				badge: enabled ? (queueSplit ? '队列已划分' : (isBalanced ? '均衡直通' : '均匀队列')) : '已停用',
-				meta: enabled ? modeText : '在下方开启 NPU 硬件流控'
-			},
-			{
-				id: 'behavior',
-				title: '2 · 终端行为画像',
-				badge: ((ms.clients || []).length) + ' 台',
-				meta: '应用流量饼图 · 24h 时段统计'
-			},
-			{
-				id: 'schedule',
-				title: '3 · 时段管控策略',
-				badge: activeRules ? (activeRules + ' 生效') : '精准管控',
-				meta: '应用/分类管控 · 配额 · 防逃逸'
-			},
-			{
-				id: 'rules',
-				title: '4 · 应用规则中心',
-				badge: totalOaf + ' 条规则',
-				meta: dbInfo.present ? (dbInfo.shortText + ' · 自定义 .cfg') : '外部 oaf.db · 自定义 .cfg',
-				hasDbIcon: true,
-				dbOk: dbInfo.present && dbInfo.valid && dbInfo.enabled
-			},
-			{
-				id: 'flows',
-				title: '5 · 实时硬件流表',
-				badge: (Number(cfg.cap_buckets) || 0) + '/' + (cfg.cap_buckets_max || 2028),
-				meta: 'ZCAM/DDR 连接 · 单流/MAC 限速'
-			}
+		var statusText = !enabled
+			? (uciEn ? _('Pending Apply / Rolled Back') : '未启用')
+			: (queueSplit
+				? ('运行中 · OAF 队列划分 (' + (cfg.wan_dev || 'auto') + ')')
+				: (isBalanced
+					? ('运行中 · 均衡直通 (' + (cfg.wan_dev || 'auto') + ')')
+					: ('运行中 · 均匀队列 (' + (cfg.wan_dev || 'auto') + ')')));
+		var statusCls = !enabled ? (uciEn ? 'zsqm-pill-warn' : 'zsqm-pill-off') : (queueSplit ? 'zsqm-pill-ok' : 'zsqm-pill-warn');
+
+		var dataTabs = [
+			{ id: 'overview', title: '流控总览' },
+			{ id: 'behavior', title: '终端画像', cnt: clientCnt > 0 ? String(clientCnt) : '' },
+			{ id: 'flows',    title: '硬件流表', cnt: capUsed > 0 ? String(capUsed) : '' }
 		];
+		var cfgTabs = [
+			{ id: 'settings', title: '流控设置' },
+			{ id: 'schedule', title: '时段管控', cnt: activeRules > 0 ? String(activeRules) : '' },
+			{ id: 'rules',    title: '规则中心', cnt: totalOaf > 0 ? String(totalOaf) : '' }
+		];
+
+		var renderTabBtn = function(t) {
+			var active = (self.activePanel === t.id);
+			return E('button', {
+				'type': 'button',
+				'class': 'zsqm-seg' + (active ? ' is-active' : ''),
+				'click': function() {
+					self.activePanel = t.id;
+					if (t.id === 'rules')
+						self.ensureCustomOafLoaded();
+					self.refreshActiveView();
+					if ((t.id === 'flows' && !self.lastConns) ||
+					    (t.id === 'behavior' && self.histRangeMode !== 'today') ||
+					    (t.id !== 'behavior' && self.histRangeMode !== 'today'))
+						self.fetchPanelData(false);
+				}
+			}, [
+				E('span', {}, t.title),
+				t.cnt ? E('span', { 'class': 'zsqm-seg-cnt' }, t.cnt) : null
+			].filter(Boolean));
+		};
 
 		return E('div', {}, [
 			E('div', { 'class': 'zsqm-hero' }, [
 				E('div', { 'class': 'zsqm-hero-title' }, [
-					E('span', {}, 'ZTE NPU 智能流控引擎'),
-					E('span', { 'class': 'zsqm-pill ' + (enabled ? 'zsqm-pill-ok' : (uciEn ? 'zsqm-pill-warn' : 'zsqm-pill-off')) },
-						enabled ? ('NPU 流控运行中 · ' + (cfg.wan_dev || 'auto')) : (uciEn ? _('Pending Apply / Rolled Back') : _('Disabled'))),
-					E('span', { 'class': 'zsqm-pill ' + modeCls }, modeText),
+					E('span', {}, 'ZTE 智能 SQM'),
+					E('span', { 'class': 'zsqm-pill ' + statusCls }, statusText),
 					E('span', {
 						'class': 'zsqm-pill zsqm-pill-click ' + dbInfo.pillCls,
-						'title': dbInfo.detailText + '（点击跳转应用规则中心）',
+						'title': dbInfo.detailText + '（点击前往规则中心）',
 						'click': function() {
 							self.activePanel = 'rules';
 							self.ensureCustomOafLoaded();
 							self.refreshActiveView();
 						}
 					}, [
-						dbIconSvg(13),
+						dbIconSvg(12),
 						E('span', {}, dbInfo.shortText)
-					])
-				]),
-				E('div', { 'class': 'zsqm-btn-row' }, [
+					]),
 					ar && ar.running ? E('span', { 'class': 'zsqm-pill zsqm-pill-ok' },
-						'Autorate ' + (Number(ar.rtt_ms) || 0).toFixed(1) + ' ms (Δ+' + (Number(ar.delta_ms) || 0).toFixed(1) + ' ms)') : '',
-					E('button', {
+						'Autorate ' + (Number(ar.rtt_ms) || 0).toFixed(1) + ' ms') : null
+				].filter(Boolean)),
+				E('div', { 'class': 'zsqm-btn-row' }, [
+					(!enabled && self.activePanel !== 'settings') ? E('button', {
 						'type': 'button',
-						'class': 'cbi-button',
+						'class': 'cbi-button cbi-button-action zsqm-btn-sm',
+						'click': function() {
+							self.activePanel = 'settings';
+							self.refreshActiveView();
+						}
+					}, '去配置流控') : null,
+					showPollBtn ? E('button', {
+						'type': 'button',
+						'class': 'cbi-button zsqm-btn-sm',
 						'click': function() {
 							self.pollPaused = !self.pollPaused;
 							self.refreshActiveView();
 						}
-					}, self.pollPaused ? _('Resume') : _('Pause'))
-				])
+					}, self.pollPaused ? _('Resume') : _('Pause')) : null
+				].filter(Boolean))
 			]),
-			E('div', { 'class': 'zsqm-nav' }, tabs.map(function(t) {
-				var active = (self.activePanel === t.id);
-				return E('div', {
-					'class': 'zsqm-tab' + (active ? ' is-active' : ''),
-					'click': function() {
-						self.activePanel = t.id;
-						if (t.id === 'rules')
-							self.ensureCustomOafLoaded();
-						self.refreshActiveView();
-						if ((t.id === 'flows' && !self.lastConns) ||
-						    (t.id === 'behavior' && self.histRangeMode !== 'today') ||
-						    (t.id !== 'behavior' && self.histRangeMode !== 'today'))
-							self.fetchPanelData(false);
-					}
-				}, [
-					E('div', { 'class': 'zsqm-tab-head' }, [
-						E('span', {}, t.title),
-						E('span', { 'class': 'zsqm-text-accent', 'style': 'font-size:11px;font-weight:600;' }, t.badge)
-					]),
-					E('div', { 'class': 'zsqm-tab-meta' }, t.hasDbIcon ? [
-						E('span', { 'class': 'zsqm-inline-meta ' + (t.dbOk ? 'zsqm-text-ok' : '') }, [
-							dbIconSvg(12),
-							E('span', {}, t.meta)
-						])
-					] : t.meta)
-				]);
-			}))
+			E('div', { 'class': 'zsqm-segbar', 'role': 'tablist' },
+				dataTabs.map(renderTabBtn)
+					.concat([E('span', { 'class': 'zsqm-seg-div', 'aria-hidden': 'true' })])
+					.concat(cfgTabs.map(renderTabBtn))
+			)
 		]);
+	},
+
+	getWeightState: function() {
+		var self = this;
+		var st = self.lastStatus || {};
+		var cfg = st.config || {};
+		var qs = Array.isArray(st.queues) ? st.queues : [];
+		var hwSqm = (st.experimental_sqm === 'Y');
+		var enabled = hwSqm || !!cfg.enabled;
+		var queueSplit = enabled && !!cfg.queue_split;
+
+		var weightsStr = uci.get('sqm-npu', 'wan', 'wan_weights') || '245760 65536 65536 16384 16384 16384 4096 1536';
+		var uciWeights = Array.isArray(cfg.uci_weights) && cfg.uci_weights.length === 8
+			? cfg.uci_weights.map(function(x) { return Number(x) || 16384; })
+			: weightsStr.trim().split(/\s+/).map(function(x) { return parseInt(x, 10) || 16384; });
+		while (uciWeights.length < 8) uciWeights.push(16384);
+
+		var curWeights = [];
+		var presetBasis = [];
+		for (var wi = 0; wi < 8; wi++) {
+			var draftW = self.weightDraft ? parseInt(self.weightDraft[wi], 10) : 0;
+			var liveW = (qs[wi] && Number(qs[wi].weight) > 0) ? Number(qs[wi].weight) : 0;
+			curWeights.push(draftW > 0 ? draftW : (queueSplit && liveW > 0 ? liveW : 4096));
+			presetBasis.push(draftW > 0 ? draftW : (queueSplit && liveW > 0 ? liveW : uciWeights[wi]));
+		}
+		return {
+			enabled: enabled,
+			queueSplit: queueSplit,
+			curWeights: curWeights,
+			activePresetId: matchWeightPreset(presetBasis, Boolean(cfg.strict_q0))
+		};
 	},
 
 	renderOverviewPanel: function() {
@@ -1405,86 +1454,224 @@ return view.extend({
 		var qs = Array.isArray(st.queues) ? st.queues : [];
 		var ms = self.lastMacSnap || {};
 		var rates = self.resolveShaperRates(st);
-		var hwSqm = (st.experimental_sqm === 'Y');
-		var enabled = hwSqm || !!cfg.enabled;
-		var queueSplit = enabled && !!cfg.queue_split;
+		var ws = self.getWeightState();
+		var enabled = ws.enabled;
+		var queueSplit = ws.queueSplit;
+		var curWeights = ws.curWeights;
 		var totalOaf = (Number(cfg.domain_rules) || 0) + (Number(cfg.sig_rules) || 0);
 
 		var totalBytes = 0;
 		qs.forEach(function(q) { totalBytes += Number(q.bytes) || 0; });
 
-		var weightsStr = uci.get('sqm-npu', 'wan', 'wan_weights') || '245760 65536 65536 16384 16384 16384 4096 1536';
-		var uciWeights = Array.isArray(cfg.uci_weights) && cfg.uci_weights.length === 8
-			? cfg.uci_weights.map(function(x) { return Number(x) || 16384; })
-			: weightsStr.trim().split(/\s+/).map(function(x) { return parseInt(x, 10) || 16384; });
-		while (uciWeights.length < 8) uciWeights.push(16384);
-		var curWeights = [];
-		var presetBasis = [];
-		for (var wi = 0; wi < 8; wi++) {
-			var draftW = self.weightDraft ? parseInt(self.weightDraft[wi], 10) : 0;
-			var liveW = (qs[wi] && Number(qs[wi].weight) > 0) ? Number(qs[wi].weight) : 0;
-			curWeights.push(draftW > 0 ? draftW : (queueSplit && liveW > 0 ? liveW : 4096));
-			presetBasis.push(draftW > 0 ? draftW : (queueSplit && liveW > 0 ? liveW : uciWeights[wi]));
-		}
-		var activePresetId = matchWeightPreset(presetBasis, Boolean(cfg.strict_q0));
-
 		var appHits = Array.isArray(st.app_hits) ? st.app_hits : [];
-		/* 优先用 mac-snap 每终端 apps[] 按应用合并；无客户端数据时回退 status.app_hits */
 		var appRank = buildAppRankPlan(appHits, (ms && Array.isArray(ms.clients)) ? ms.clients : []);
 		var dbInfo = describeOafDb(cfg);
 		var isBalanced = String(cfg.profile || uci.get('sqm-npu', 'wan', 'profile') || 'smart') === 'balanced';
 		var dsBtText = describeDsBtStatus(cfg, queueSplit);
+		var totalCaps = (st.host_limits || []).length + (st.app_limits || []).length;
+		var wanLabel = cfg.wan_phys
+			? (cfg.wan_dev + ' (' + cfg.wan_phys + ')')
+			: (cfg.wan_dev || '自动探测');
 
 		return E('div', {}, [
 			E('div', { 'class': 'zsqm-kpis' }, [
-				E('div', { 'class': 'zsqm-card' }, [
-					E('div', { 'class': 'zsqm-kpi-lbl' }, '队列调度状态'),
+				E('div', {
+					'class': 'zsqm-kpi-card is-link',
+					'title': '点击前往流控设置',
+					'click': function() { self.activePanel = 'settings'; self.refreshActiveView(); }
+				}, [
+					E('div', { 'class': 'zsqm-kpi-lbl' }, '队列调度'),
 					E('div', { 'class': 'zsqm-kpi-val' },
-						queueSplit ? 'OAF 队列划分生效' : (isBalanced && enabled ? '均衡直通 (4096 B)' : '八队列均匀 (4096 B)')),
+						queueSplit ? 'OAF 智能划分' : (enabled ? (isBalanced ? '均衡直通' : '均匀八队列') : '未启用')),
 					E('div', { 'class': 'zsqm-kpi-foot' },
 						!enabled
-							? '未启动流控：五元组哈希均匀分布至 Q0–Q7'
+							? '默认 4096 B 均匀直通'
 							: (queueSplit
-								? ((dsBtText ? (dsBtText + ' · ') : '') + 'PLCR 桶 ' + (cfg.cap_buckets || 0) + '/' + (cfg.cap_buckets_max || 2028))
-								: (isBalanced
-									? '已手动切换为均衡直通模式（规则库保留在磁盘，切回智能优先即可恢复划分）'
-									: '未加载 OAF 规则：保持均匀八队列，仅总带宽/主机限速生效')))
+								? (dsBtText || ('PLCR 桶 ' + (cfg.cap_buckets || 0) + '/' + (cfg.cap_buckets_max || 2028)))
+								: (isBalanced ? '4096 B 均衡模式' : '待加载 OAF 规则')))
 				]),
-				E('div', { 'class': 'zsqm-card' }, [
-					E('div', { 'class': 'zsqm-kpi-lbl' }, '零内置规则 · 外部 OAF 引擎'),
-					E('div', { 'class': 'zsqm-kpi-val' }, totalOaf + ' 条活动规则'),
+				E('div', {
+					'class': 'zsqm-kpi-card is-link',
+					'title': '点击调整上下行带宽整形',
+					'click': function() { self.activePanel = 'settings'; self.refreshActiveView(); }
+				}, [
+					E('div', { 'class': 'zsqm-kpi-lbl' }, '硬件带宽整形'),
+					E('div', { 'class': 'zsqm-kpi-val' },
+						rates.active ? ('↑ ' + fmtKbps(rates.ul) + ' / ↓ ' + fmtKbps(rates.dl)) : '硬件线速'),
+					E('div', { 'class': 'zsqm-kpi-foot' },
+						ar && ar.running
+							? ('Autorate ' + (ar.state || 'hold') + ' · RTT ' + (Number(ar.rtt_ms) || 0).toFixed(1) + ' ms')
+							: ('WAN：' + wanLabel))
+				]),
+				E('div', {
+					'class': 'zsqm-kpi-card is-link',
+					'title': '点击前往应用规则中心',
+					'click': function() { self.activePanel = 'rules'; self.ensureCustomOafLoaded(); self.refreshActiveView(); }
+				}, [
+					E('div', { 'class': 'zsqm-kpi-lbl' }, 'OAF 应用规则'),
+					E('div', { 'class': 'zsqm-kpi-val' }, totalOaf + ' 条'),
 					E('div', { 'class': 'zsqm-kpi-foot' }, [
 						E('span', {
 							'class': 'zsqm-inline-meta ' + (dbInfo.present && dbInfo.valid && dbInfo.enabled ? 'zsqm-text-ok' : (dbInfo.present && !dbInfo.valid ? 'zsqm-text-err' : ''))
 						}, [
-							dbIconSvg(13),
-							E('span', {}, dbInfo.kpiText)
+							dbIconSvg(12),
+							E('span', {}, dbInfo.shortText)
 						]),
 						E('span', {}, ' · 自定义 ' + (cfg.custom_oaf_lines || 0) + ' 行')
 					])
 				]),
-				E('div', { 'class': 'zsqm-card' }, [
-					E('div', { 'class': 'zsqm-kpi-lbl' }, '上下行硬件整形带宽'),
-					E('div', { 'class': 'zsqm-kpi-val' },
-						rates.active ? ('↑ ' + fmtKbps(rates.ul) + ' · ↓ ' + fmtKbps(rates.dl)) : '未启用 (硬件线速)'),
+				E('div', {
+					'class': 'zsqm-kpi-card is-link',
+					'title': '点击查看实时硬件流表与限速规则',
+					'click': function() { self.activePanel = 'flows'; self.refreshActiveView(); if (!self.lastConns) self.fetchPanelData(false); }
+				}, [
+					E('div', { 'class': 'zsqm-kpi-lbl' }, '硬件限速与终端'),
+					E('div', { 'class': 'zsqm-kpi-val' }, totalCaps + ' 条限速'),
 					E('div', { 'class': 'zsqm-kpi-foot' },
-						ar && ar.running
-							? ('Autorate [' + (ar.state || 'hold') + '] · RTT ' + (Number(ar.rtt_ms) || 0).toFixed(1) + ' ms')
-							: ('接口 ' + (cfg.wan_phys ? (cfg.wan_dev + ' (' + cfg.wan_phys + ((cfg.wan_is_usb || /^usb/.test(cfg.wan_phys)) ? ' · 1Gbps 硬件环回' : '') + ')') : (cfg.wan_dev || '自动探测'))))
-				]),
-				E('div', { 'class': 'zsqm-card' }, [
-					E('div', { 'class': 'zsqm-kpi-lbl' }, '硬件令牌桶与终端管控'),
-					E('div', { 'class': 'zsqm-kpi-val' },
-						((st.host_limits || []).length + (st.app_limits || []).length) + ' 条硬件限速'),
-					E('div', { 'class': 'zsqm-kpi-foot' },
-						'主机限速 ' + ((st.host_limits || []).length) + ' 条 · 应用限速 ' + ((st.app_limits || []).length) + ' 条 · 在线终端 ' + ((ms.clients || []).length) + ' 台')
+						'整机 ' + ((st.host_limits || []).length) + ' · 应用 ' + ((st.app_limits || []).length) + ' · 在线 ' + ((ms.clients || []).length) + ' 台')
 				])
 			]),
 
-			E('div', { 'class': 'zsqm-card', 'style': 'margin-bottom:14px;' }, [
+			E('div', { 'class': 'zsqm-card', 'style': 'margin-bottom:16px;' }, [
 				E('div', { 'class': 'zsqm-sec-hd' }, [
-					E('div', { 'class': 'zsqm-sec-title' },
-						queueSplit ? 'Q0–Q7 硬件队列实时负载与无损权重热调' : 'Q0–Q7 硬件队列实时负载（当前为均匀 4096 B 队列）'),
+					E('div', { 'class': 'zsqm-sec-title' }, [
+						E('span', {}, 'Q0–Q7 硬件队列实时负载'),
+						E('span', { 'class': 'zsqm-tag ' + (queueSplit ? 'zsqm-tag-ok' : 'zsqm-tag-neutral') },
+							queueSplit ? 'DWRR 已划分' : '均匀 4096 B')
+					]),
+					E('div', { 'class': 'zsqm-btn-row' }, [
+						E('button', {
+							'type': 'button',
+							'class': 'zsqm-link-btn',
+							'click': function() { self.activePanel = 'settings'; self.refreshActiveView(); }
+						}, '调整权重 →'),
+						E('button', {
+							'type': 'button',
+							'class': 'cbi-button zsqm-btn-sm',
+							'click': function() {
+								return self.runCtlAndRefresh(['reset-stats'], _('SQM telemetry counters reset.'));
+							}
+						}, _('Reset Counters'))
+					])
+				]),
+				E('div', {}, QUEUE_META.map(function(qm, idx) {
+					var qd = qs[idx] || { flows: 0, pkts: 0, bytes: 0, weight: curWeights[idx] };
+					var b = Number(qd.bytes) || 0;
+					var pct = totalBytes > 0 ? Math.min(100, (b * 100) / totalBytes) : 0;
+					var isSp = queueSplit && (idx === 0 && cfg.strict_q0);
+					var barColor = queueSplit ? qm.color : 'var(--v-text-3, #94a3b8)';
+					return E('div', { 'class': 'zsqm-qrow' }, [
+						E('div', { 'style': 'display:flex;align-items:center;gap:8px;font-weight:600;' }, [
+							E('span', { 'style': 'width:8px;height:8px;border-radius:50%;flex-shrink:0;background:' + barColor + ';' + (queueSplit ? '' : 'opacity:0.6;') }),
+							E('span', {}, qm.name)
+						]),
+						E('div', {}, [
+							E('div', { 'class': 'zsqm-bar-bg' }, [
+								E('div', {
+									'class': 'zsqm-bar-fill',
+									'style': 'width:' + (Number(pct) || 0).toFixed(1) + '%;background:' + barColor + ';' + (queueSplit ? '' : 'opacity:0.5;')
+								})
+							])
+						]),
+						E('div', { 'style': 'text-align:right;font-variant-numeric:tabular-nums;' },
+							fmtBytes(b) + ' (' + (Number(pct) || 0).toFixed(0) + '%)'),
+						E('div', { 'class': 'zsqm-muted', 'style': 'text-align:right;font-size:11.5px;font-variant-numeric:tabular-nums;' },
+							!queueSplit ? '均匀 4096 B' : (isSp ? 'SP 优先' : ('权重 ' + (curWeights[idx] || 16384))))
+					]);
+				}))
+			]),
+
+			E('div', { 'class': 'zsqm-card' }, [
+				E('div', { 'class': 'zsqm-sec-hd' }, [
+					E('div', { 'class': 'zsqm-sec-title' }, '实时应用识别命中'),
+					E('span', { 'class': 'zsqm-muted' },
+						'域名 ' + (cnt.dpi_sni || 0) + ' · 特征 ' + (cnt.dpi_sig || 0) +
+						(appRank.mode === 'merge'
+							? (' · ' + appRank.items.length + ' 应用 / ' + appRank.clientCount + ' 终端')
+							: ''))
+				]),
+				appRank.items.length ? E('div', { 'class': 'zsqm-chips' }, appRank.items.slice(0, 24).map(function(item) {
+					var cardTitle = appRankTitle(item);
+					var queueTxt = appRankQueueText(item.queues);
+					var termText = item.clientCount > 0 ? (item.clientCount + ' 终端') : '';
+					return E('span', {
+						'class': 'zsqm-chip',
+						'style': 'cursor:pointer;',
+						'title': '点击查看「' + cardTitle + '」用量明细并设置 NPU 硬件限速',
+						'click': function() { self.openAppUsageModal(item, appRank.mode); }
+					}, [
+						appIconEl(item.appId),
+						E('strong', {}, [appRankTextNode(cardTitle)]),
+						E('span', { 'class': 'zsqm-text-accent', 'style': 'font-weight:600;' }, queueTxt),
+						E('span', { 'class': 'zsqm-muted' }, fmtCompactNum(item.totalHits) + ' 流'),
+						termText ? E('span', { 'class': 'zsqm-muted' }, termText) : null,
+						(appRank.mode === 'merge' && item.totalBytes > 0)
+							? E('span', { 'class': 'zsqm-muted', 'style': 'font-variant-numeric:tabular-nums;' }, fmtBytes(item.totalBytes))
+							: null
+					].filter(function(x) { return x != null; }));
+				})) : E('div', { 'style': 'display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;' }, [
+					E('span', { 'class': 'zsqm-muted' },
+						queueSplit
+							? '暂无应用命中记录，产生匹配流量后将在此实时显示。'
+							: '尚未激活 OAF 队列划分，所有流量按五元组均匀直通。'),
+					!totalOaf ? E('button', {
+						'type': 'button',
+						'class': 'zsqm-link-btn',
+						'click': function() {
+							self.activePanel = 'rules';
+							self.ensureCustomOafLoaded();
+							self.refreshActiveView();
+						}
+					}, '前往规则中心导入 →') : null
+				].filter(Boolean))
+			])
+		]);
+	},
+
+	renderSettingsPanel: function() {
+		var self = this;
+		var ws = self.getWeightState();
+		var queueSplit = ws.queueSplit;
+		var activePresetId = ws.activePresetId;
+
+		var helpDetails = E('details', {
+			'class': 'zsqm-help',
+			'open': self.helpOpen ? '' : null
+		}, [
+			E('summary', {}, '工作原理与配置说明（双门控机制 · 带宽建议 · 低磨损归档）'),
+			E('div', { 'class': 'zsqm-help-body' }, [
+				E('div', { 'class': 'zsqm-help-item' }, [
+					E('strong', {}, '零内置规则 · 双门控队列划分'),
+					E('span', {}, '未启用 SQM 或未在「规则中心」加载有效 OAF 规则时，NPU 始终保持 Q0–Q7 均匀 4096 B 硬件直通；开启 SQM 且加载规则后自动激活八队列优先级调度。')
+				]),
+				E('div', { 'class': 'zsqm-help-item' }, [
+					E('strong', {}, '上下行硬件整形建议'),
+					E('span', {}, '上行建议设为实测带宽的 90%–95%（如 100M 填 95000），下行设为 92%–96%（如 1000M 填 940000），让 NPU 硬件队列接管拥塞点；填 0 表示不限速。')
+				]),
+				E('div', { 'class': 'zsqm-help-item' }, [
+					E('strong', {}, '下行 BT 压制与 Autorate'),
+					E('span', {}, '三阶智能压制仅在队列划分生效且「下载限速 > 0」时对 @bt/Q7、@bulk/Q6 生效；Autorate 依据硬件队列水位与 RTT 增量动态微调整形器，空闲时自动休眠。')
+				]),
+				E('div', { 'class': 'zsqm-help-item' }, [
+					E('strong', {}, '低磨损行为历史归档'),
+					E('span', {}, '以稀疏二进制（.zbh，约 2–5 KB/天）按天记录终端行为，仅在增量 ≥64 KB 时按设定周期、23:59 跨日及关机落盘，最大限度减少闪存擦写。')
+				])
+			])
+		]);
+		helpDetails.addEventListener('toggle', function() {
+			self.helpOpen = !!helpDetails.open;
+		});
+
+		return E('div', {}, [
+			E('div', { 'class': 'zsqm-card', 'style': 'margin-bottom:14px;padding:14px 18px;' }, [
+				E('div', { 'class': 'zsqm-sec-hd', 'style': 'margin-bottom:0;' }, [
+					E('div', { 'class': 'zsqm-sec-hd-left' }, [
+						E('div', { 'class': 'zsqm-sec-title' }, [
+							E('span', {}, 'Q0–Q7 队列权重预设'),
+							E('span', { 'class': 'zsqm-tag ' + (queueSplit ? 'zsqm-tag-ok' : 'zsqm-tag-neutral') },
+								queueSplit ? '无损热更新' : '规则生效后启用')
+						])
+					]),
 					E('div', { 'class': 'zsqm-btn-row' }, WEIGHT_PRESETS.map(function(pr) {
 						var isActive = (activePresetId === pr.id);
 						return E('button', {
@@ -1497,78 +1684,10 @@ return view.extend({
 								return self.applyWeightsHot(self.weightDraft);
 							}
 						}, pr.label);
-					}).concat([
-						E('button', {
-							'type': 'button',
-							'class': 'cbi-button cbi-button-reset zsqm-btn-sm',
-							'click': function() {
-								return self.runCtlAndRefresh(['reset-stats'], _('SQM telemetry counters reset.'));
-							}
-						}, _('Reset Counters'))
-					]))
-				]),
-				E('div', {}, QUEUE_META.map(function(qm, idx) {
-					var qd = qs[idx] || { flows: 0, pkts: 0, bytes: 0, weight: curWeights[idx] };
-					var b = Number(qd.bytes) || 0;
-					var pct = totalBytes > 0 ? Math.min(100, (b * 100) / totalBytes) : 0;
-					var isSp = queueSplit && (idx === 0 && cfg.strict_q0);
-					var barColor = queueSplit ? qm.color : 'var(--v-text-3, #94a3b8)';
-					return E('div', { 'class': 'zsqm-qrow' }, [
-						E('div', { 'style': 'display:flex;align-items:center;gap:7px;font-weight:600;' }, [
-							E('span', { 'style': 'width:9px;height:9px;border-radius:50%;background:' + barColor + ';display:inline-block;' + (queueSplit ? '' : 'opacity:0.65;') }),
-							E('span', {}, qm.name)
-						]),
-						E('div', {}, [
-							E('div', { 'class': 'zsqm-bar-bg' }, [
-								E('div', {
-									'class': 'zsqm-bar-fill',
-									'style': 'width:' + (Number(pct) || 0).toFixed(1) + '%;background:' + barColor + ';' + (queueSplit ? '' : 'opacity:0.55;')
-								})
-							])
-						]),
-						E('div', { 'style': 'text-align:right;font-variant-numeric:tabular-nums;' },
-							fmtBytes(b) + ' (' + (Number(pct) || 0).toFixed(0) + '%)'),
-						E('div', { 'class': 'zsqm-muted', 'style': 'text-align:right;font-size:11.5px;' },
-							!queueSplit ? '均匀 4096 B' : (isSp ? 'SP 绝对优先' : ('量子 ' + (curWeights[idx] || 16384))))
-					]);
-				}))
+					}))
+				])
 			]),
-
-			E('div', { 'class': 'zsqm-card' }, [
-				E('div', { 'class': 'zsqm-sec-hd' }, [
-					E('div', { 'class': 'zsqm-sec-title' }, '实时 OAF 规则识别命中排行（分类 · 中文应用名称）'),
-					E('span', { 'class': 'zsqm-muted' },
-						'域名匹配 ' + (cnt.dpi_sni || 0) + ' · 七层特征匹配 ' + (cnt.dpi_sig || 0) +
-						(appRank.mode === 'merge'
-							? (' · 已合并 ' + appRank.items.length + ' 个应用 / ' + appRank.clientCount + ' 台终端')
-							: (appRank.mode === 'legacy' ? ' · 设备侧全局聚合（无终端明细）' : '')))
-				]),
-				appRank.items.length ? E('div', { 'class': 'zsqm-chips' }, appRank.items.slice(0, 24).map(function(item) {
-					var cardTitle = appRankTitle(item);
-					var queueTxt = appRankQueueText(item.queues);
-					var termText = item.clientCount > 0 ? (item.clientCount + ' 终端') : '';
-					return E('span', {
-						'class': 'zsqm-chip',
-						'style': 'cursor:pointer;',
-						'title': (appRank.mode === 'merge'
-							? ('点击查看「' + cardTitle + '」在 ' + item.clientCount + ' 台终端上的用量明细（流数 / 活跃时长 / 字节 / 队列），弹窗内可下发 NPU 硬件限速')
-							: '点击查看「' + cardTitle + '」全局命中详情并设置 NPU PLCR-4K 硬件限速'),
-						'click': function() { self.openAppUsageModal(item, appRank.mode); }
-					}, [
-						appIconEl(item.appId),
-						E('strong', {}, [appRankTextNode(cardTitle)]),
-						E('span', { 'class': 'zsqm-text-accent', 'style': 'font-weight:600;' }, queueTxt),
-						E('span', { 'class': 'zsqm-muted' }, fmtCompactNum(item.totalHits) + ' 流'),
-						termText ? E('span', { 'class': 'zsqm-muted' }, termText) : null,
-						(appRank.mode === 'merge' && item.totalBytes > 0)
-							? E('span', { 'class': 'zsqm-muted', 'style': 'font-variant-numeric:tabular-nums;' }, fmtBytes(item.totalBytes))
-							: null
-					].filter(function(x) { return x != null; }));
-				})) : E('div', { 'class': 'zsqm-muted' },
-					queueSplit
-						? '当前暂无应用命中记录，产生匹配 OAF 规则的业务流量后将在此实时显示。'
-						: '当前未加载 OAF 规则或未启动流控（零内置规则模式，所有流量按五元组均匀散列至 Q0–Q7）。')
-			])
+			helpDetails
 		]);
 	},
 
@@ -1632,11 +1751,11 @@ return view.extend({
 		});
 
 		var histStatusText = histEnabled
-			? ('UBIFS 低磨损归档：已存 ' + (Number(hist.days_count) || dates.length) + ' 天 · ' +
-			   fmtBytes(hist.storage_bytes || 0) + ' · ' + fmtFlushInterval(flushMin) +
-			   ' / 关机落盘（保留 ' + retainDays + ' 天 · 最近 ' + fmtHistTs(hist.last_flush_ts) +
-			   (clockSynced ? '' : ' · 待 NTP 同步后激活归档清理') + '）')
-			: 'UBIFS 历史归档已关闭（仅保存当前开机周期内存记录，可在下方“高级参数”开启）';
+			? ('归档已存 ' + (Number(hist.days_count) || dates.length) + ' 天 (' +
+			   fmtBytes(hist.storage_bytes || 0) + ') · ' + fmtFlushInterval(flushMin) +
+			   '落盘 · 保留 ' + retainDays + ' 天 · 最近 ' + fmtHistTs(hist.last_flush_ts) +
+			   (clockSynced ? '' : ' · 待 NTP 同步'))
+			: '历史归档已关闭（仅内存记录，可在「流控设置 → 高级参数」开启）';
 
 		var histBar = E('div', { 'class': 'zsqm-card', 'style': 'margin-bottom:14px;' }, [
 			E('div', { 'class': 'zsqm-hist-bar', 'style': 'margin-bottom:0;' }, [
@@ -1879,13 +1998,13 @@ return view.extend({
 				E('div', { 'class': 'zsqm-behavior-right', 'style': 'display:flex;flex-direction:column;gap:14px;' }, [
 					E('div', { 'class': 'zsqm-card' }, [
 						E('div', { 'class': 'zsqm-sec-hd' }, [
-							E('div', {}, [
+							E('div', { 'class': 'zsqm-sec-hd-left' }, [
 								E('div', { 'class': 'zsqm-sec-title' },
-									[(activeClient.hostname || activeClient.ip || activeClient.mac) + ' — 应用流量与活跃时长画像']),
+									[(activeClient.hostname || activeClient.ip || activeClient.mac) + ' · 应用流量画像']),
 								E('div', { 'class': 'zsqm-muted' },
 									activeClient.mac === 'ALL'
-										? ('区间 ' + rangeLabel + ' · 点击任意大类或饼图扇区可查看该类下各应用使用时长、流量与一键限速/管控')
-										: ('MAC: ' + activeClient.mac + ' · IP: ' + (activeClient.ip || '-') + ' · 总流量 ' + fmtBytes((Number(activeClient.rx_bytes) || 0) + (Number(activeClient.tx_bytes) || 0)) + '（点击任意分类查看细分应用时长）'))
+										? ('统计区间 ' + rangeLabel + ' · 点击大类或扇区查看明细与限速')
+										: (activeClient.mac + ' · ' + (activeClient.ip || '-') + ' · 总计 ' + fmtBytes((Number(activeClient.rx_bytes) || 0) + (Number(activeClient.tx_bytes) || 0))))
 							]),
 							E('div', { 'class': 'zsqm-btn-row' }, [
 								E('button', {
@@ -1954,11 +2073,11 @@ return view.extend({
 								'该区间内暂无已分类应用流量。产生游戏、影音、社交或下载流量后将自动展示分类与时长画像。')
 						]),
 
-						/* 12-Category Clickable Overview Tiles (click any category to inspect per-app active duration & traffic) */
-						E('div', { 'style': 'margin-top:14px;padding-top:12px;border-top:1px solid var(--zsqm-border-soft);' }, [
+						/* 12-Category Clickable Overview Tiles */
+						E('div', { 'style': 'margin-top:16px;padding-top:14px;border-top:1px solid var(--zsqm-border-soft);' }, [
 							E('div', { 'style': 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:4px;' }, [
-								E('span', { 'class': 'zsqm-text-sec', 'style': 'font-size:12.5px;font-weight:700;' }, '12 大类应用时长与流量明细（点击任意大类弹窗查看各应用使用时长与限速）'),
-								E('span', { 'class': 'zsqm-muted' }, '支持单应用 / 整类硬件限速与配额管控')
+								E('span', { 'class': 'zsqm-text-sec', 'style': 'font-size:13px;font-weight:700;' }, '12 大类应用分布'),
+								E('span', { 'class': 'zsqm-muted' }, '点击任意分类查看细分应用时长与硬件限速')
 							]),
 							E('div', { 'class': 'zsqm-cat-grid' }, ALL_CAT_DEFS.map(function(cd) {
 								var cs = catSumById[cd.id] || { bytes: 0, active_sec: 0, app_count: 0 };
@@ -3167,29 +3286,29 @@ return view.extend({
 			/* Main Client-Centric L7 Policy Card */
 			E('div', { 'class': 'zsqm-card' }, [
 				E('div', { 'class': 'zsqm-sec-hd' }, [
-					E('div', {}, [
-						E('div', { 'class': 'zsqm-sec-title' }, '客户端 L7 应用 / 分类精准时段与配额管控（联动行为画像）'),
+					E('div', { 'class': 'zsqm-sec-hd-left' }, [
+						E('div', { 'class': 'zsqm-sec-title' }, '终端时段与配额管控'),
 						E('div', { 'class': 'zsqm-muted' },
-							'支持按 MAC 精准阻断、硬件限速或锁定队列至指定应用/12 大类，内置每日时长/流量配额、QUIC 回退 TLS SNI 及防 DoH/代理逃逸控制。')
+							'按终端 MAC 管控指定应用或大类，支持阻断、硬件限速、锁定队列、每日配额及防逃逸。')
 					]),
 					E('div', { 'class': 'zsqm-btn-row' }, [
 						E('button', {
 							'type': 'button',
-							'class': 'cbi-button cbi-button-add',
+							'class': 'cbi-button cbi-button-add zsqm-btn-sm',
 							'click': function() { self.openMacPolicyModal('', ''); }
-						}, '+ 新增精准管控策略'),
+						}, '+ 新增管控策略'),
 						E('button', {
 							'type': 'button',
-							'class': 'cbi-button cbi-button-action',
+							'class': 'cbi-button zsqm-btn-sm',
 							'click': function() { self.openAppLimitModal({}); }
-						}, '+ 新增应用硬件限速'),
+						}, '+ 新增应用限速'),
 						E('button', {
 							'type': 'button',
-							'class': 'cbi-button cbi-button-apply',
+							'class': 'cbi-button zsqm-btn-sm',
 							'click': function() {
 								return self.runCtlAndRefresh(['sync-mac-policy', '--force'], '已立即校准全部客户端 L7 时段、配额与防逃逸策略。');
 							}
-						}, '立即校准状态')
+						}, '校准状态')
 					])
 				]),
 
@@ -3356,15 +3475,15 @@ return view.extend({
 						}))
 					]);
 				})) : E('div', { 'class': 'zsqm-muted', 'style': 'padding:12px 0;' },
-					'当前尚未配置客户端管控规则。点击右上角「+ 新增精准管控策略」或从「终端行为画像」点击任意分类/应用，即可针对单台终端的应用、大类、时长配额设置精准管控。')
+					'当前尚未配置客户端管控规则。点击右上角「+ 新增管控策略」或从「终端画像」点击任意分类/应用，即可针对单台终端设置时段与配额管控。')
 			]),
 
 			/* Global & Per-MAC L7 App/Category Rate-Limits Card */
 			E('div', { 'class': 'zsqm-card' }, [
 				E('div', { 'class': 'zsqm-sec-hd' }, [
-					E('div', {}, [
-						E('div', { 'class': 'zsqm-sec-title' }, 'L7 识别应用 / 大类硬件限速桶总览（PLCR-4K）'),
-						E('div', { 'class': 'zsqm-muted' }, '独立于时段策略，全天候对识别命中的应用或大类执行 NPU 硬件双桶限速，重启自动恢复。')
+					E('div', { 'class': 'zsqm-sec-hd-left' }, [
+						E('div', { 'class': 'zsqm-sec-title' }, '应用 / 大类硬件限速 (PLCR-4K)'),
+						E('div', { 'class': 'zsqm-muted' }, '独立于时段策略，全天候执行 NPU 硬件双桶限速。')
 					]),
 					appLimits.length ? E('button', {
 						'type': 'button',
@@ -3417,15 +3536,15 @@ return view.extend({
 							])
 						]);
 					}))
-				]) : E('div', { 'class': 'zsqm-muted' }, '当前未配置应用级硬件限速。可在「终端行为画像」点击任意分类弹窗一键对单个应用或整类限速。')
+				]) : E('div', { 'class': 'zsqm-muted' }, '当前未配置应用级硬件限速。可在「终端画像」点击任意分类弹窗对单个应用或整类限速。')
 			]),
 
 			/* Enterprise L7 DPI Hit & Anti-Evasion Audit Log Card */
 			E('div', { 'class': 'zsqm-card' }, [
 				E('div', { 'class': 'zsqm-sec-hd' }, [
-					E('div', {}, [
-						E('div', { 'class': 'zsqm-sec-title' }, '企业级 L7 DPI 管控与防逃逸实时审计日志'),
-						E('div', { 'class': 'zsqm-muted' }, '记录内核最近 64 条 L7 应用阻断、限速挂载、配额超限、DoH/代理逃逸拦截与 PCDN 异常上传事件。')
+					E('div', { 'class': 'zsqm-sec-hd-left' }, [
+						E('div', { 'class': 'zsqm-sec-title' }, '管控与防逃逸审计日志'),
+						E('div', { 'class': 'zsqm-muted' }, '最近 64 条阻断、限速挂载、配额超限、DoH/代理拦截与 PCDN 告警。')
 					])
 				]),
 				audits.length ? E('table', { 'class': 'zsqm-table' }, [
@@ -3527,13 +3646,13 @@ return view.extend({
 		};
 
 		var dbUploadToast = !uciEnabled
-			? 'oaf.db 已通过 ZOAF 校验并安装至 /etc/sqm-npu/oaf.db（当前 SQM 未启用，请在「流控总览 → 基础设置」开启 SQM 并保存应用以激活队列划分）。'
+			? 'oaf.db 已通过 ZOAF 校验并安装至 /etc/sqm-npu/oaf.db（当前 SQM 未启用，请在「流控设置 → 基础设置」开启 SQM 并保存应用以激活队列划分）。'
 			: (uciBalanced
 				? 'oaf.db 已通过 ZOAF 校验并安装至 /etc/sqm-npu/oaf.db（当前为均衡直通模式，切回「智能队列优先」即可激活 Q0–Q7 划分）。'
 				: 'oaf.db 已通过 ZOAF 校验并原子安装，硬件规则与 Q0–Q7 队列划分已热同步。');
 
 		var cfgReloadToast = !uciEnabled
-			? '已保存 custom_oaf.cfg（当前 SQM 未启用，请在「流控总览 → 基础设置」开启 SQM 并保存应用以激活队列划分）。'
+			? '已保存 custom_oaf.cfg（当前 SQM 未启用，请在「流控设置 → 基础设置」开启 SQM 并保存应用以激活队列划分）。'
 			: (uciBalanced
 				? '已保存 custom_oaf.cfg（当前为均衡直通模式，切回「智能队列优先」即可激活 Q0–Q7 划分）。'
 				: '已保存 custom_oaf.cfg 并同步硬件队列划分与规则表。');
@@ -3612,27 +3731,29 @@ return view.extend({
 					}, '移除 oaf.db') : ''
 				])
 			]),
-			E('div', { 'class': 'zsqm-sec-hd', 'style': 'margin-bottom:10px;' }, [
-				E('div', {}, [
-					E('div', { 'class': 'zsqm-sec-title' }, '自定义文本规则 (/etc/sqm-npu/custom_oaf.cfg)'),
+			E('div', { 'class': 'zsqm-sec-hd', 'style': 'margin-bottom:12px;' }, [
+				E('div', { 'class': 'zsqm-sec-hd-left' }, [
+					E('div', { 'class': 'zsqm-sec-title' }, [
+						E('span', {}, '自定义文本规则'),
+						E('code', { 'style': 'font-size:11.5px;font-weight:500;opacity:0.75;' }, CUSTOM_OAF_PATH)
+					]),
 					E('div', { 'class': 'zsqm-muted' },
-						'零内置规则模式：固件不再内置任何默认应用/端口/协议特征。当前已载入内核 ' +
-						(cfg.domain_rules || 0) + ' 条域名 + ' + (cfg.sig_rules || 0) + ' 条七层特征（custom_oaf.cfg 优先级高于 oaf.db）。')
+						'当前已载入 ' + (cfg.domain_rules || 0) + ' 条域名 · ' + (cfg.sig_rules || 0) + ' 条特征（优先级高于 oaf.db）。')
 				]),
 				E('div', { 'class': 'zsqm-btn-row' }, [
 					E('button', {
 						'type': 'button',
-						'class': 'cbi-button',
+						'class': 'cbi-button zsqm-btn-sm',
 						'click': function() { importMode = 'replace'; fileInput.click(); }
-					}, '导入 .cfg 覆盖'),
+					}, '导入覆盖'),
 					E('button', {
 						'type': 'button',
-						'class': 'cbi-button',
+						'class': 'cbi-button zsqm-btn-sm',
 						'click': function() { importMode = 'append'; fileInput.click(); }
-					}, '导入 .cfg 追加'),
+					}, '导入追加'),
 					E('button', {
 						'type': 'button',
-						'class': 'cbi-button',
+						'class': 'cbi-button zsqm-btn-sm',
 						'click': function() {
 							var blob = new Blob([ta.value || ''], { type: 'text/plain;charset=utf-8' });
 							var url = URL.createObjectURL(blob);
@@ -3642,10 +3763,10 @@ return view.extend({
 							document.body.removeChild(a);
 							URL.revokeObjectURL(url);
 						}
-					}, '导出备份 .cfg'),
+					}, '导出备份'),
 					E('button', {
 						'type': 'button',
-						'class': 'cbi-button cbi-button-save',
+						'class': 'cbi-button cbi-button-save zsqm-btn-sm',
 						'click': function() {
 							var body = (ta.value || '').replace(/\r\n/g, '\n');
 							if (body && !body.endsWith('\n')) body += '\n';
@@ -3662,11 +3783,11 @@ return view.extend({
 								ui.addNotification(null, E('p', {}, ['保存或热重载规则失败：' + (err && err.message ? err.message : String(err))]), 'danger');
 							});
 						}
-					}, _('Save & Hot-Reload OAF Rules'))
+					}, '保存并热重载')
 				])
 			]),
-			E('div', { 'class': 'zsqm-btn-row', 'style': 'margin-bottom:8px;' }, [
-				E('span', { 'class': 'zsqm-muted' }, '快捷插入中文规则模板（ID 1–49999 全段可用）：'),
+			E('div', { 'class': 'zsqm-btn-row', 'style': 'margin-bottom:10px;' }, [
+				E('span', { 'class': 'zsqm-muted' }, '快捷模板：'),
 				E('button', {
 					'type': 'button',
 					'class': 'cbi-button zsqm-btn-sm',
@@ -3954,8 +4075,10 @@ return view.extend({
 						E('td', { 'class': 'zsqm-flow-ep-col' }, [
 							E('div', { 'class': 'zsqm-flow-ep' },
 								[c.src + ':' + c.sport + ' → ' + c.dst + ':' + c.dport]),
-							E('div', { 'class': 'zsqm-muted' }, ['来源识别：' + (c.origin || 'default')])
-						]),
+							(c.origin && c.origin !== 'default')
+								? E('div', { 'class': 'zsqm-muted', 'style': 'font-size:11.5px;' }, ['识别：' + c.origin])
+								: null
+						].filter(Boolean)),
 						E('td', {}, E('span', {
 							'class': 'zsqm-badge zsqm-tag-neutral'
 						}, [
@@ -4001,7 +4124,7 @@ return view.extend({
 			'type': 'text',
 			'value': self.connFilter,
 			'placeholder': _('Filter: udp 192.168 q1 zcam cap ...'),
-			'style': 'width:min(240px,100%);',
+			'style': 'width:210px;max-width:100%;flex:0 1 210px;min-height:30px;padding:4px 8px;font-size:12.5px;',
 			'input': function(ev) {
 				self.connFilter = ev.target.value || '';
 				dom.content(tableWrap, self.buildFlowsTable(self.lastConns || {}));
@@ -4013,29 +4136,29 @@ return view.extend({
 
 		return E('div', { 'class': 'zsqm-card' }, [
 			E('div', { 'class': 'zsqm-sec-hd' }, [
-				E('div', {}, [
-					E('div', { 'class': 'zsqm-sec-title' }, _('Live NPU & Conntrack Connections')),
+				E('div', { 'class': 'zsqm-sec-hd-left' }, [
+					E('div', { 'class': 'zsqm-sec-title' }, '实时硬件流表与连接'),
 					E('div', { 'class': 'zsqm-muted' },
-						'总连接 ' + (cd.total || 0) + ' · ZCAM ' + (cd.hw_zcam || 0) + ' · SE-HASH ' + (cd.hw_ddr || 0) +
-						' · 硬件 PLCR 桶 ' + (cd.cap_buckets || 0) + '/' + (cd.cap_buckets_max || 2028))
+						'连接 ' + (cd.total || 0) + ' · ZCAM ' + (cd.hw_zcam || 0) + ' · SE-HASH ' + (cd.hw_ddr || 0) +
+						' · PLCR 桶 ' + (cd.cap_buckets || 0) + '/' + (cd.cap_buckets_max || 2028))
 				]),
 				E('div', { 'class': 'zsqm-btn-row' }, [
 					filterIn,
 					E('button', {
 						'type': 'button',
-						'class': 'cbi-button cbi-button-add',
+						'class': 'cbi-button cbi-button-add zsqm-btn-sm',
 						'click': function() { self.openHostLimitModal('', 0, 50000); }
-					}, '新增整机限速'),
+					}, '+ 整机限速'),
 					E('button', {
 						'type': 'button',
-						'class': 'cbi-button',
+						'class': 'cbi-button zsqm-btn-sm',
 						'click': function() {
 							return self.runCtlAndRefresh(['unlearn', 'all'], '已清空 OAF 端点分类缓存，后续连接将重新匹配规则。');
 						}
 					}, '清空 OAF 缓存'),
 					hasCaps ? E('button', {
 						'type': 'button',
-						'class': 'cbi-button cbi-button-reset',
+						'class': 'cbi-button cbi-button-remove zsqm-btn-sm',
 						'click': function() {
 							return Promise.all([
 								fs.exec('/usr/sbin/sqm-npu-ctl', ['flow-limit', 'clear']),
@@ -4044,8 +4167,8 @@ return view.extend({
 								return self.runCtlAndRefresh(['host-limit', 'clear'], _('Cleared all per-flow, group, and MAC hardware rate limits.'));
 							});
 						}
-					}, _('Clear All Caps')) : ''
-				])
+					}, _('Clear All Caps')) : null
+				].filter(Boolean))
 			]),
 			capsWrap,
 			tableWrap
@@ -4145,7 +4268,7 @@ return view.extend({
 	},
 
 	syncMapVisibility: function() {
-		var showMap = (this.activePanel === 'overview');
+		var showMap = (this.activePanel === 'settings');
 		if (this.mapWrap)
 			this.mapWrap.style.display = showMap ? '' : 'none';
 		if (typeof document !== 'undefined') {
@@ -4204,7 +4327,9 @@ return view.extend({
 		this.devListHovered = false;
 
 		var panelNode;
-		if (this.activePanel === 'behavior')
+		if (this.activePanel === 'settings')
+			panelNode = this.renderSettingsPanel();
+		else if (this.activePanel === 'behavior')
 			panelNode = this.renderBehaviorPanel();
 		else if (this.activePanel === 'schedule')
 			panelNode = this.renderSchedulePanel();
@@ -4245,8 +4370,8 @@ return view.extend({
 		poll.add(function() {
 			if (self.pollPaused) return Promise.resolve();
 			if (typeof document !== 'undefined' && document.hidden) return Promise.resolve();
-			/* Never clobber textarea editing on Rules tab, historical date views, or active inputs inside dashboard */
-			if (self.activePanel === 'rules') return Promise.resolve();
+			/* Never clobber form/textarea editing on Settings/Rules tabs, historical views, or active inputs */
+			if (self.activePanel === 'rules' || self.activePanel === 'settings') return Promise.resolve();
 			if (self.activePanel === 'behavior' && self.histRangeMode !== 'today') return Promise.resolve();
 			var ae = (typeof document !== 'undefined') ? document.activeElement : null;
 			if (ae && self.dashRoot && typeof self.dashRoot.contains === 'function' &&
@@ -4257,7 +4382,7 @@ return view.extend({
 		}, 3);
 
 		var m = new form.Map('sqm-npu', '', '');
-		var s = m.section(form.NamedSection, 'wan', 'wan', '核心流控与高级参数配置');
+		var s = m.section(form.NamedSection, 'wan', 'wan', '');
 		s.addremove = false;
 		s.anonymous = true;
 
@@ -4269,11 +4394,11 @@ return view.extend({
 
 		/* --- Tab 1: Basic Setup (Zero Built-in Rules, Dual-Gated Queue Split) --- */
 		o = s.taboption('basic', form.Flag, 'enabled', _('Enable SQM'),
-			'未启用时保持八队列 4096 B 均匀硬件直通；启用后总带宽整形与主机限速生效，且仅在加载 OAF 规则 (>0 条) 时激活 Q0–Q7 队列划分。');
+			'启用 NPU 硬件带宽整形与限速；配合 OAF 规则激活 Q0–Q7 分级调度。');
 		o.rmempty = false;
 
 		o = s.taboption('basic', widgets.DeviceSelect, 'wan_ifname', _('WAN interface'),
-			'留空自动探测当前活动 WAN 接口（默认自动识别 eth0、pppoe-wan 或 @wan 逻辑别名；多口或桥接场景亦可手动指定物理网口）。');
+			'留空自动探测活动 WAN 口（如 eth0、pppoe-wan）。');
 		o.noaliases = false;
 		o.optional = true;
 		o.rmempty = true;
@@ -4294,32 +4419,32 @@ return view.extend({
 		};
 
 		o = s.taboption('basic', form.Value, 'upload', _('Upload limit (kbit/s)'),
-			'建议填写运营商实测上行带宽的 90%–95%（例如 100Mbps 上行填 95000；填 0 不限总上行）。');
+			'建议填实测上行的 90%–95%（如 100M 填 95000；0 不限速）。');
 		o.datatype = 'range(0,2500000)';
 		o.default = '0';
 
 		o = s.taboption('basic', form.Value, 'download', _('Download limit (kbit/s)'),
-			'建议填写运营商实测下行带宽的 92%–96%（例如 1000Mbps 下行填 940000；填 0 不限总下行）。');
+			'建议填实测下行的 92%–96%（如 1000M 填 940000；0 不限速）。');
 		o.datatype = 'range(0,2500000)';
 		o.default = '0';
 
 		o = s.taboption('basic', form.ListValue, 'profile', _('Traffic priority mode'),
-			'智能优先模式在加载外部 OAF 规则（>0 条）后自动激活 Q0–Q7 队列划分；均衡直通模式保留规则库不动，强制回退为八队列 4096 B 均匀直通。');
-		o.value('smart',    '智能队列优先（推荐：加载 OAF 规则后自动划分 Q0–Q7）');
-		o.value('balanced', '均衡直通模式（保留规则库，强制八队列 4096 B 均匀直通）');
+			'智能优先需加载外部 OAF 规则生效；均衡直通固定为 4096 B 均匀调度。');
+		o.value('smart',    '智能队列优先（推荐）');
+		o.value('balanced', '均衡直通（八队列 4096 B）');
 		o.default = 'smart';
 
 		o = s.taboption('basic', form.ListValue, 'ds_bt_mode', _('Downstream BT suppression mode'),
-			'纯 OAF 规则驱动（零内置启发式）：仅在队列划分生效时针对 OAF 匹配为 @bt/Q7 与 @bulk/Q6 的下行流量生效；硬件限速模式需填写上方「下载限速 > 0」。');
-		o.value('auto',     '三阶智能硬件限速（推荐：闲时 BT 满速，高优活跃时自动压制 Q7/Q6）');
-		o.value('police',   '恒定硬件令牌桶限速（始终按比例限制下行 Q7 BT / Q6 Bulk 共享上限）');
-		o.value('software', '仅下行 BT 回退软件队列（上行硬件直通，下行由软件队列控速）');
-		o.value('off',      '关闭下行共享压制（仅靠硬件 Q0–Q7 DWRR 权重调度）');
+			'仅在队列划分生效时针对 @bt/Q7、@bulk/Q6 下行生效；硬件限速需「下载限速 > 0」。');
+		o.value('auto',     '三阶智能硬件限速（推荐）');
+		o.value('police',   '恒定硬件令牌桶限速');
+		o.value('software', '仅下行 BT 回退软件队列');
+		o.value('off',      '关闭下行压制（仅 DWRR 调度）');
 		o.default = 'auto';
 
 		/* --- Tab 2: Autorate --- */
 		o = s.taboption('autorate', form.Flag, 'autorate', _('Enable Load-Aware NPU Autorate'),
-			'读取 NPU USCH/SSCH 硬件 RED 队列水位与 ICMP 延迟增量动态伸缩上下行硬件整形器；空闲时自动进入 5 秒零开销休眠。');
+			'根据硬件队列水位与延迟增量动态调节上下行带宽，空闲自动休眠。');
 		o.default = '0';
 
 		o = s.taboption('autorate', form.Value, 'autorate_reflectors', _('Autorate ping reflectors'));
@@ -4348,57 +4473,57 @@ return view.extend({
 
 		/* --- Tab 3: Advanced Parameters --- */
 		o = s.taboption('advanced', form.Flag, 'strict_q0', _('Enable Q0 Strict Priority (SP) scheduler'),
-			'仅在加载 OAF 规则并激活队列划分时生效。');
+			'仅队列划分生效时启用 Q0 严格优先。');
 		o.default = '0';
 
 		o = s.taboption('advanced', form.Value, 'q0_cap_percent', _('Q0 control queue safety cap (%)'),
-			'队列划分生效时防止异常 Q0 流量饿死 Q1–Q7 队列。');
+			'防止 Q0 占满带宽饿死低优队列。');
 		o.datatype = 'range(5,80)';
 		o.default = '25';
 
 		o = s.taboption('advanced', form.Value, 'wan_weights', _('WAN Q0–Q7 DWRR weights'),
-			'8 个空格分隔整数（范围 1–262143，仅在加载 OAF 规则划分队列后下发硬件；未划分时固定为 4096 均匀量子）。');
+			'8 个空格分隔整数（1–262143），可使用上方预设一键热调。');
 		o.default = '245760 65536 65536 16384 16384 16384 4096 1536';
 
 		o = s.taboption('advanced', form.Value, 'ds_bt_percent', _('Downstream Q7 BT shared cap (%)'),
-			'下行 Q7 (@bt/@q7) 共享硬件令牌桶占总下行带宽的百分比（10–95%，需设置「下载限速 > 0」）。');
+			'下行 Q7 (@bt) 共享硬件桶占总下载带宽比例（10–95%）。');
 		o.datatype = 'range(10,95)';
 		o.default = '65';
 		o.depends('ds_bt_mode', 'auto');
 		o.depends('ds_bt_mode', 'police');
 
 		o = s.taboption('advanced', form.Value, 'ds_bulk_percent', _('Downstream Q6 Bulk CDN shared cap (%)'),
-			'下行 Q6 (@bulk/@q6) 大包下载共享硬件令牌桶占总下行带宽的百分比（20–98%，三阶智能模式下仅在重度高优负载时触发）。');
+			'下行 Q6 (@bulk) 共享硬件桶占总下载带宽比例（20–98%）。');
 		o.datatype = 'range(20,98)';
 		o.default = '85';
 		o.depends('ds_bt_mode', 'auto');
 		o.depends('ds_bt_mode', 'police');
 
 		o = s.taboption('advanced', form.ListValue, 'trust_dscp', _('LAN DSCP trust policy'),
-			'默认关闭以保持严格零内置规则；开启后仅在队列划分生效且未命中 OAF 规则时参考内网终端 DSCP（EF/CS6→Q0、CS5/AF4→Q1、CS4/AF3→Q2、AF1→Q6、CS1/LE→Q7）。');
-		o.value('0', '关闭（默认：严格仅按 OAF 规则分类）');
-		o.value('1', '仅信任白名单设备 DSCP（需在下方添加白名单 IP/CIDR）');
-		o.value('2', '信任全部内网设备 DSCP（OAF 规则始终优先）');
+			'未命中 OAF 规则时是否参考内网 DSCP 标记。');
+		o.value('0', '关闭（默认，仅按 OAF 规则）');
+		o.value('1', '仅信任白名单设备');
+		o.value('2', '信任全部内网设备');
 		o.default = '0';
 
 		o = s.taboption('advanced', form.Flag, 'wash_dscp_up', _('Hardware Egress DSCP Wash (WAN Upload → CS0)'),
-			'通过 NPU 硬件流表零开销将上行 WAN 出口 DSCP 清零为 CS0（自动跳过 ECN 流与白名单设备，均衡模式下亦可生效）。');
+			'硬件将 WAN 出站 DSCP 清零为 CS0（自动跳过 ECN）。');
 		o.default = '0';
 
 		o = s.taboption('advanced', form.Flag, 'wash_dscp_down', _('Hardware Ingress DSCP Wash (WAN Download → CS0)'),
-			'通过 NPU 硬件流表零开销将下行入内网 DSCP 清零为 CS0（自动跳过 ECN 流与白名单设备，防止运营商脏 DSCP 干扰内网 Wi-Fi WMM）。');
+			'硬件将 WAN 入站 DSCP 清零为 CS0，防止干扰内网 WMM。');
 		o.default = '0';
 
-		o = s.taboption('advanced', form.Flag, 'enable_oaf_db', '启用外部编译规则库 (/etc/sqm-npu/oaf.db)',
-			'若已上传外部 ZOAF v2/v3 编译规则库 (/etc/sqm-npu/oaf.db)，开启后自动加载（v3 可附带应用图标包）。');
+		o = s.taboption('advanced', form.Flag, 'enable_oaf_db', '启用外部规则库 (oaf.db)',
+			'自动加载 /etc/sqm-npu/oaf.db（ZOAF v2/v3）。');
 		o.default = '1';
 
-		o = s.taboption('advanced', form.Flag, 'enable_custom_oaf', '启用自定义文本规则 (/etc/sqm-npu/custom_oaf.cfg)',
-			'开启后加载「应用规则中心」中的自定义规则（支持应用 ID 1–49999）。');
+		o = s.taboption('advanced', form.Flag, 'enable_custom_oaf', '启用自定义规则 (custom_oaf.cfg)',
+			'加载「规则中心」编写的自定义特征规则。');
 		o.default = '1';
 
 		o = s.taboption('advanced', form.Flag, 'enable_dns_sets', _('Enable dynamic dnsmasq nftset acceleration'),
-			'队列划分生效时将域名型 OAF 规则同步至 dnsmasq nftset 首包直判。');
+			'将域名类 OAF 规则同步至 dnsmasq nftset 实现首包分流。');
 		o.default = '1';
 
 		o = s.taboption('advanced', form.DynamicList, 'whitelist_ip', _('Whitelisted LAN IP / CIDR'));
@@ -4406,22 +4531,22 @@ return view.extend({
 		o.optional = true;
 
 		o = s.taboption('advanced', form.Flag, 'history_enabled', _('Enable low-wear daily behavior history'),
-			'开启后按天以稀疏二进制格式（.zbh，约 2–5 KB/天）归档终端行为，重启不丢失；默认仅每 6 小时（增量 ≥64 KB）、23:59 跨日及关机时落盘。');
+			'按天稀疏归档终端行为，重启不丢失。');
 		o.default = '1';
 
 		o = s.taboption('advanced', form.ListValue, 'history_flush_min', _('Behavior history NAND flush interval'),
-			'定时落盘仅在新增流量达到 64 KB 以上时触发；路由空闲不写闪存。');
-		o.value('0',    '仅跨日 23:59 与关机落盘（最低闪存磨损）');
-		o.value('60',   '每 1 小时（仅增量 ≥64 KB 写入）');
-		o.value('180',  '每 3 小时（仅增量 ≥64 KB 写入）');
-		o.value('360',  '每 6 小时（推荐，年磨损约 0.15 次擦写）');
-		o.value('720',  '每 12 小时（仅增量 ≥64 KB 写入）');
+			'仅增量 ≥64 KB 时写入闪存，空闲不触发写操作。');
+		o.value('0',    '仅跨日 23:59 与关机落盘');
+		o.value('60',   '每 1 小时');
+		o.value('180',  '每 3 小时');
+		o.value('360',  '每 6 小时（推荐）');
+		o.value('720',  '每 12 小时');
 		o.value('1440', '每 24 小时');
 		o.default = '360';
 		o.depends('history_enabled', '1');
 
 		o = s.taboption('advanced', form.Value, 'history_retain_days', _('Behavior history retention (days)'),
-			'超过保留天数的旧归档将自动清理，亦可在“终端行为画像”页手动清理任意日期段。');
+			'超期旧归档自动清理，可在「终端画像」手动清理。');
 		o.datatype = 'range(1,365)';
 		o.default = '30';
 		o.depends('history_enabled', '1');
@@ -4429,7 +4554,7 @@ return view.extend({
 		return m.render().then(function(mapNode) {
 			self.mapWrap = E('div', {
 				'class': 'zsqm-overview-map-wrap',
-				'style': self.activePanel === 'overview' ? '' : 'display:none;'
+				'style': self.activePanel === 'settings' ? '' : 'display:none;'
 			}, [mapNode]);
 			if (typeof requestAnimationFrame === 'function')
 				requestAnimationFrame(function() { self.syncMapVisibility(); });
