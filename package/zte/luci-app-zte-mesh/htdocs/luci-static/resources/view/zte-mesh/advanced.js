@@ -29,6 +29,9 @@ return view.extend({
 		var isEnabled = !!cfg.enabled;
 		var isAgent = (isEnabled && dash.role === 'agent');
 		var disAttr = isAgent ? 'disabled' : null;
+		var localNode = nodes.filter(function(n) { return n.node_id && n.node_id === dash.local_node_id; })[0] || nodes[0] || null;
+		var hasLocalWifi = !localNode || (localNode.driver !== 'ac-wired' && Array.isArray(localNode.radios) && localNode.radios.length > 0);
+		var showWoe = hasLocalWifi || nodes.some(function(n) { return n.driver && n.driver !== 'ac-wired'; });
 
 		var r11 = E('input', { 'type': 'checkbox', 'checked': cfg.ieee80211r !== false ? 'checked' : null, 'disabled': disAttr });
 		var mdIn = E('input', { 'class': 'zmesh-input', 'value': cfg.mobility_domain || '4f57', 'maxlength': '4', 'disabled': disAttr });
@@ -470,7 +473,7 @@ return view.extend({
 					E('div', { 'class': 'zmesh-row' }, [ E('label', {}, '802.11s 回程 Mesh ID'), meshIdIn ]),
 					E('div', { 'class': 'zmesh-row' }, [ E('label', {}, '802.11s 回程密钥'), meshKeyIn ]),
 					E('div', { 'class': 'zmesh-row' }, [ E('label', {}, '802.11s 接入最低 RSSI'), meshRssiIn ]),
-					E('div', { 'class': 'zmesh-row' }, [ E('label', {}, '无线硬件转发 (WOE)'), woeChk ]),
+					showWoe ? E('div', { 'class': 'zmesh-row' }, [ E('label', {}, '无线硬件转发 (WOE)'), woeChk ]) : '',
 					E('div', { 'class': 'zmesh-row' }, [
 						E('label', {}, '新设备配对窗口门控'),
 						E('label', { 'style': 'font-size:12.5px;color:var(--zmesh-muted);display:flex;align-items:center;gap:6px;' }, [

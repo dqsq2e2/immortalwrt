@@ -8,18 +8,31 @@ import { connect } from 'ubus';
 
 const EVERY = 5;
 
-function role_text(r) {
+function is_zh_lang(uci) {
+	uci.load('luci');
+	let lang = lc(trim('' + (uci.get('luci', 'main', 'lang') || 'auto')));
+	if (index(lang, 'zh') == 0)
+		return true;
+	if (lang == 'auto' || lang == '') {
+		let langs = uci.get_all('luci', 'languages') || {};
+		return !!(langs.zh_cn || langs.zh_tw);
+	}
+	return false;
+}
+
+function role_text(r, zh) {
 	if (r == 'master')
-		return 'Wired AC (Master)';
+		return zh ? '有线 AC' : 'Wired AC';
 	if (r == 'controller' || r == 'main')
-		return 'Controller';
+		return zh ? '主控节点' : 'Controller';
 	if (r == 'agent' || r == 'slave')
-		return 'Agent';
-	return 'Auto';
+		return zh ? '子节点' : 'Agent';
+	return zh ? '自动' : 'Auto';
 }
 
 function status() {
 	let uci = cursor();
+	let zh = is_zh_lang(uci);
 	uci.load('zte_mesh');
 	let g = uci.get_all('zte_mesh', 'global') || {};
 	let enabled = (g.enabled == '1');
@@ -27,7 +40,7 @@ function status() {
 	if (!enabled) {
 		return {
 			v: 1,
-			title: 'ZTE Mesh AC',
+			title: 'ZTE Mesh',
 			icon: 'wifi',
 			state: 'off',
 			every: 15,
@@ -42,15 +55,15 @@ function status() {
 	if (type(live) != 'object') {
 		return {
 			v: 1,
-			title: 'ZTE Mesh AC',
+			title: 'ZTE Mesh',
 			icon: 'wifi',
 			state: 'warn',
 			every: 10,
 			note: 'Waiting for zte-meshd controller',
 			page: 'admin/network/zte-mesh/overview',
 			items: [
-				{ label: 'Role', text: role_text(g.role || 'auto') },
-				{ label: 'Primary SSID', text: g.ssid || 'ZWRT' }
+				{ label: 'Role', text: role_text(g.role || 'auto', zh) },
+				{ label: 'Online Nodes', value: 0, level: 'warn' }
 			]
 		};
 	}
@@ -75,26 +88,24 @@ function status() {
 
 		if (!is_root && length(child_rows) < 8) {
 			let name = n.alias || n.hostname || n.model || n.node_id || 'AP';
-			let bh = (n.backhaul_type == 'wired') ? 'Wired' :
-				 (n.backhaul_type == 'fttr' ? 'FTTR' : 'Wireless');
+			let bh = (n.backhaul_type == 'wired') ? (zh ? '有线' : 'Wired') :
+				 (n.backhaul_type == 'fttr' ? 'FTTR' : (zh ? '无线' : 'Wireless'));
 			let spd = +(n.host_port_mbps || n.peer_reported_wired_mbps || 0);
 			let link_txt = is_up
 				? (spd >= 2300 ? `${bh} 2.5G` : (spd >= 950 ? `${bh} 1G` : bh))
-				: 'Offline';
-			push(child_rows, [ '' + name, link_txt, sprintf('%d STA', c_cnt) ]);
+				: (zh ? '离线' : 'Offline');
+			push(child_rows, [ '' + name, link_txt, sprintf(zh ? '%d 终端' : '%d STA', c_cnt) ]);
 		}
 	}
 
 	let protos = [];
 	if (live.l2_ready) push(protos, '1905.1');
 	if (live.lldp_ready) push(protos, 'LLDP');
-	if (live.arch_mode == 'zwrt_hybrid') push(protos, 'Hybrid');
-	else if (live.arch_mode == 'zte_oem_1905') push(protos, 'ZTE-OEM');
 
 	let items = [
 		{
 			label: 'Role',
-			text: role_text(live.role || g.role || 'master'),
+			text: role_text(live.role || g.role || 'master', zh),
 			level: 'ok'
 		},
 		{
@@ -106,10 +117,6 @@ function status() {
 			label: 'Mesh Clients',
 			value: total_clients,
 			trend: true
-		},
-		{
-			label: 'Primary SSID',
-			text: g.ssid || 'ZWRT'
 		},
 		{
 			label: 'Protocols',
@@ -138,11 +145,11 @@ function status() {
 
 	return {
 		v: 1,
-		title: 'ZTE Mesh AC',
+		title: 'ZTE Mesh',
 		icon: 'wifi',
 		state: pair_rem > 0 ? 'warn' : 'ok',
 		every: EVERY,
-		note: 'Multi-AP & ZTE 1905.1 controller',
+		note: 'ZTE 1905.1 & Multi-AP controller',
 		page: 'admin/network/zte-mesh/overview',
 		items: items
 	};

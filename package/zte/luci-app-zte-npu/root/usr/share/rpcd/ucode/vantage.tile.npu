@@ -3,9 +3,23 @@
 // Contract: docs/TILES.md (v: 1, title/note/label fixed English strings for LuCI i18n)
 'use strict';
 
+import { cursor } from 'uci';
 import { popen } from 'fs';
 
 const EVERY = 5;
+
+function is_zh_lang() {
+	let uci = cursor();
+	uci.load('luci');
+	let lang = lc(trim('' + (uci.get('luci', 'main', 'lang') || 'auto')));
+	if (index(lang, 'zh') == 0)
+		return true;
+	if (lang == 'auto' || lang == '') {
+		let langs = uci.get_all('luci', 'languages') || {};
+		return !!(langs.zh_cn || langs.zh_tw);
+	}
+	return false;
+}
 
 function read_npu_stat() {
 	let p = popen('/usr/sbin/zte-npu-stat --json', 'r');
@@ -29,7 +43,7 @@ function status() {
 	if (!d || !d.available) {
 		return {
 			v: 1,
-			title: 'ZX279133 NPU',
+			title: 'NPU Offload',
 			icon: 'cpu',
 			state: 'off',
 			every: 15,
@@ -39,12 +53,12 @@ function status() {
 		};
 	}
 
+	let zh = is_zh_lang();
 	let flows = (type(d.flows) == 'object') ? d.flows : {};
 	let qos = (type(d.qos) == 'object') ? d.qos : {};
 	let telem = (type(d.telemetry) == 'object') ? d.telemetry : {};
 	let sqm = (type(d.sqm) == 'object') ? d.sqm : {};
 	let sec = (type(d.sec) == 'object') ? d.sec : {};
-	let soc = (type(d.soc) == 'object') ? d.soc : {};
 
 	let total_flows = (type(flows.total) == 'int' && flows.total >= 0) ? flows.total : 0;
 	let zcam = (type(flows.zcam) == 'int' && flows.zcam >= 0) ? flows.zcam : 0;
@@ -56,40 +70,50 @@ function status() {
 			value: total_flows,
 			trend: true,
 			level: d.fnoffload ? 'ok' : 'warn'
-		},
-		{
-			label: 'ZCAM / DDR',
-			text: sprintf('%d / %d', zcam, ddr)
 		}
 	];
 
 	if (telem.ok && telem.hw_ready) {
 		let total_bytes = (type(telem.total_tx_bytes) == 'int' && telem.total_tx_bytes >= 0) ? telem.total_tx_bytes : 0;
 		push(items, {
-			label: 'Offload Throughput',
+			label: 'Offload Rate',
 			value: total_bytes,
 			unit: 'B',
 			rate: true,
 			trend: true
+		});
+	} else {
+		push(items, {
+			label: 'ZCAM / DDR',
+			text: sprintf('%d / %d', zcam, ddr)
 		});
 	}
 
 	let sqm_on = !!(sqm.enabled || qos.sqm_hw);
 	let plcr_act = (type(telem.plcr_active) == 'int') ? telem.plcr_active : ((type(sqm.cap_buckets) == 'int') ? sqm.cap_buckets : 0);
 	let plcr_max = (type(telem.plcr_max) == 'int' && telem.plcr_max > 0) ? telem.plcr_max : ((type(qos.plcr_buckets) == 'int') ? qos.plcr_buckets : 0);
-	let sqm_txt = sqm_on
-		? (plcr_max > 0 ? sprintf('Active · PLCR %d/%d', plcr_act, plcr_max) : 'Active · 8Q')
-		: (qos.queue_split ? 'Passthrough · 8Q' : 'Passthrough');
+	let sqm_txt;
+	if (zh) {
+		sqm_txt = sqm_on
+			? (plcr_max > 0 ? sprintf('已启用 · %d/%d', plcr_act, plcr_max) : '已启用')
+			: '硬件直通';
+	} else {
+		sqm_txt = sqm_on
+			? (plcr_max > 0 ? sprintf('Active · %d/%d', plcr_act, plcr_max) : 'Active')
+			: 'Passthrough';
+	}
 	push(items, {
 		label: 'NPU SQM',
 		text: sqm_txt,
 		level: sqm_on ? 'ok' : 'off'
 	});
 
-	let sec_txt = 'Software';
+	let sec_txt = zh ? '软件模式' : 'Software';
 	let sec_lvl = 'off';
 	if (sec.ok) {
-		sec_txt = sprintf('HW (%d algs)%s', sec.alg_count || 0, sec.ktls ? ' · kTLS' : '');
+		sec_txt = zh
+			? sprintf('%d 算法%s', sec.alg_count || 0, sec.ktls ? ' · kTLS' : '')
+			: sprintf('%d algs%s', sec.alg_count || 0, sec.ktls ? ' · kTLS' : '');
 		sec_lvl = 'ok';
 	} else if (sec.devcrypto) {
 		sec_txt = sec.ktls ? 'devcrypto · kTLS' : 'devcrypto';
@@ -101,37 +125,9 @@ function status() {
 		level: sec_lvl
 	});
 
-	let feats = [];
-	if (d.flowtable_hw) push(feats, 'FT-HW');
-	if (qos.nat66) push(feats, 'NAT66');
-	if (qos['4in6_pppoe']) push(feats, '4in6');
-	if (d.tun_xdp) push(feats, 'TUN-XDP');
-	if (d.dsa_switch) push(feats, '5x2.5G');
-	push(items, {
-		label: 'Accelerators',
-		text: length(feats) ? join(' · ', feats) : 'ZFP V4.0'
-	});
-
-	if (type(soc.temp_mc) == 'int') {
-		let tc = soc.temp_mc / 1000.0;
-		push(items, {
-			label: 'SoC Temp',
-			text: sprintf('%.1f °C', tc),
-			level: tc >= 80.0 ? 'err' : (tc >= 70.0 ? 'warn' : 'ok')
-		});
-	}
-
-	if (type(soc.slot) == 'int' && soc.slot >= 0) {
-		push(items, {
-			label: 'Firmware Slot',
-			text: sprintf('Slot %d', soc.slot + 1),
-			level: 'ok'
-		});
-	}
-
 	return {
 		v: 1,
-		title: 'ZX279133 NPU',
+		title: 'NPU Offload',
 		icon: 'cpu',
 		state: d.fnoffload ? 'ok' : 'warn',
 		every: EVERY,

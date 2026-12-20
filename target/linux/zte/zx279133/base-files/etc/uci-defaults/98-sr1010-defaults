@@ -31,6 +31,13 @@ if [ -r /tmp/sysinfo/board_name ] && [ "$(cat /tmp/sysinfo/board_name 2>/dev/nul
 	[ -x /etc/init.d/zte-meshd ] && /etc/init.d/zte-meshd enable >/dev/null 2>&1 || true
 fi
 
+# Clean Vantage dashboard layout for wired SR1010 (zero blank gaps, NPU & Mesh side-by-side).
+if [ -f /etc/config/vantage_theme ]; then
+	uci -q get vantage_theme.appearance >/dev/null 2>&1 || uci -q set vantage_theme.appearance=appearance
+	uci -q set vantage_theme.appearance.layout_wide_wired='hero:0:4 chart:0:3 sys:3:1 clients:0:3 talk:3:1 upnp:0:3 ports:0:4 xnpu:0:2 xmesh:2:2'
+	uci -q set vantage_theme.appearance.layout_mid_wired='hero:0:2 chart:0:2 clients:0:2 talk:0:1 sys:1:1 ports:0:2 xnpu:0:1 xmesh:1:1 upnp:0:2'
+fi
+
 # The NIC has two hardware RX queues with their own IRQs, pinned to one CPU each
 # by the driver. Software packet steering on top of that is not wanted.
 uci -q set network.@globals[0].packet_steering='0'

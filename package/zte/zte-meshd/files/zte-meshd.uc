@@ -3002,6 +3002,8 @@ function probe_local_eth_ports() {
 	});
 
 	const ports = [];
+	const board_name = trim(readfile('/tmp/sysinfo/board_name') || '');
+	const is_sr1010 = (board_name == 'zte,zx279133-sr1010');
 	let slot = 0;
 	for (let ifn in if_list) {
 		slot++;
@@ -3015,7 +3017,7 @@ function probe_local_eth_ports() {
 		const phy_lnk = readlink(`/sys/class/net/${ifn}/phydev/driver`) || '';
 		const phy_drv = uc(trim(readfile(`/sys/class/net/${ifn}/phydev/drv_name`) || (length(phy_lnk) ? basename(phy_lnk) : '')));
 		const is_10g_phy = (spd >= 10000 || (state.port_max_spd[ifn] || 0) >= 10000 || index(ifn, 'xge') == 0 || index(phy_drv, '10G') >= 0 || index(phy_drv, 'AQR113') >= 0);
-		const is_25g_phy = (!is_10g_phy && (spd >= 2500 || (state.port_max_spd[ifn] || 0) >= 2500 || index(ifn, '2.5') >= 0 || index(phy_drv, '8221') >= 0 || index(phy_drv, '8224') >= 0 || index(phy_drv, '8251') >= 0 || index(phy_drv, '8261') >= 0 || index(phy_drv, '2.5G') >= 0 || index(phy_drv, 'ZX279051') >= 0 || index(phy_drv, 'GPY21') >= 0));
+		const is_25g_phy = (!is_10g_phy && (spd >= 2500 || (state.port_max_spd[ifn] || 0) >= 2500 || (is_sr1010 && (ifn == 'eth0' || index(ifn, 'lan') == 0)) || index(ifn, '2.5') >= 0 || index(phy_drv, '8221') >= 0 || index(phy_drv, '8224') >= 0 || index(phy_drv, '8251') >= 0 || index(phy_drv, '8261') >= 0 || index(phy_drv, '8372') >= 0 || index(phy_drv, '2.5G') >= 0 || index(phy_drv, 'ZX279051') >= 0 || index(phy_drv, 'GPY21') >= 0));
 		const max_spd = is_10g_phy ? 10000 : (is_25g_phy ? 2500 : 1000);
 		const dup_raw = lc(trim(readfile(`/sys/class/net/${ifn}/duplex`) || ''));
 		const dup = (dup_raw == 'half') ? 'half' : (is_up ? 'full' : 'unknown');

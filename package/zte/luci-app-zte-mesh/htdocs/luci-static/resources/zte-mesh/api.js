@@ -7,7 +7,7 @@
 
 var SVG_NS = 'http://www.w3.org/2000/svg';
 var XLINK_NS = 'http://www.w3.org/1999/xlink';
-var CSS_ID = 'zmesh-css-v6';
+var CSS_ID = 'zmesh-css-v7';
 var ouiPromise = null;
 
 var FALLBACK_ROUTER_SVG = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
@@ -41,31 +41,7 @@ function ensureOUI() {
 		return Promise.resolve(null);
 	if (window.luciOUI && (typeof window.luciOUI.resolve === 'function' || typeof window.luciOUI.decorate === 'function'))
 		return Promise.resolve(window.luciOUI);
-	if (!ouiPromise) {
-		ouiPromise = Promise.all([
-			L.resolveDefault(uci.load('oui'), null),
-			new Promise(function(resolve) {
-				if (window.luciOUI) {
-					resolve(window.luciOUI);
-					return;
-				}
-				var script = document.createElement('script');
-				script.src = L.resource('oui', 'oui.js') + '?v=11';
-				script.onload = function() { resolve(window.luciOUI || null); };
-				script.onerror = function() { resolve(null); };
-				document.head.appendChild(script);
-			})
-		]).then(function(res) {
-			var oui = res[1];
-			if (oui && typeof oui.setDevices === 'function') {
-				try {
-					oui.setDevices(uci.sections('oui', 'device'));
-				} catch (e) {}
-			}
-			return oui;
-		});
-	}
-	return ouiPromise;
+	return Promise.resolve(null);
 }
 
 function setSvgImageHref(imgEl, src, fallbackSrc) {
@@ -117,9 +93,11 @@ function resolveRouterInitialIcon(n, isZteNode) {
 		[ /ubiquiti|unifi/, 'ubiquiti.svg' ],
 		[ /nokia/, 'nokia.svg' ]
 	];
-	for (var i = 0; i < vendorMap.length; i++) {
-		if (vendorMap[i][0].test(hay))
-			return { src: ouiIconUrl(vendorMap[i][1]), fallback: FALLBACK_ROUTER_SVG };
+	if (typeof window !== 'undefined' && window.luciOUI) {
+		for (var i = 0; i < vendorMap.length; i++) {
+			if (vendorMap[i][0].test(hay))
+				return { src: ouiIconUrl(vendorMap[i][1]), fallback: FALLBACK_ROUTER_SVG };
+		}
 	}
 	return { src: meshIconUrl('router.svg'), fallback: FALLBACK_ROUTER_SVG };
 }
@@ -265,7 +243,7 @@ function ensureCss() {
 	var link = document.createElement('link');
 	link.id = CSS_ID;
 	link.rel = 'stylesheet';
-	link.href = L.resource('zte-mesh/zte-mesh.css') + '?v=3.0.0-r8';
+	link.href = L.resource('zte-mesh/zte-mesh.css') + '?v=3.0.0-r9';
 	document.head.appendChild(link);
 }
 
@@ -865,7 +843,7 @@ function renderMeshTopologySvg(nodes, onSelectNode) {
 				height: 20,
 				preserveAspectRatio: 'xMidYMid meet'
 			});
-			setSvgImageHref(cliImg, ouiIconUrl('computer.svg'), FALLBACK_CLIENT_SVG);
+			setSvgImageHref(cliImg, (typeof window !== 'undefined' && window.luciOUI) ? ouiIconUrl('computer.svg') : FALLBACK_CLIENT_SVG, FALLBACK_CLIENT_SVG);
 			pendingIcons.push({ el: cliImg, mac: cli.mac || '', opts: { isRouter: false }, fallback: FALLBACK_CLIENT_SVG });
 
 			var cg = svgEl('g', { 'style': 'cursor:pointer;' }, [

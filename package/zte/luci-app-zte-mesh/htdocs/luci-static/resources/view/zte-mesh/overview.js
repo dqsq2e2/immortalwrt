@@ -862,30 +862,7 @@ return view.extend({
 								((fttr.olt_tx_dbm !== null && fttr.olt_tx_dbm !== undefined ? Number(fttr.olt_tx_dbm).toFixed(1) + ' dBm' : '正常') + ' · ' + (fttr.online_count || 0) + ' ONU') :
 								'已关闭')
 					]) : ''
-				]),
-				(isEnabled && d.role === 'master' && (d.online_nodes || 0) <= 1 && pairRem <= 0) ? E('div', { 'class': 'zmesh-ac-guide' }, [
-					E('div', { 'class': 'zmesh-ac-step' }, [
-						E('span', { 'class': 'zmesh-ac-step-num' }, '1'),
-						E('div', {}, [
-							E('strong', { 'style': 'font-size:12.5px;' }, '有线子节点即插即用'),
-							E('div', { 'class': 'zmesh-sub' }, '将中兴 / EasyMesh / 易展子路由接入本机任意 LAN 口，自动发现并同步统一 Wi-Fi')
-						])
-					]),
-					E('div', { 'class': 'zmesh-ac-step' }, [
-						E('span', { 'class': 'zmesh-ac-step-num' }, '2'),
-						E('div', {}, [
-							E('strong', { 'style': 'font-size:12.5px;' }, '一键按键快速配对'),
-							E('div', { 'class': 'zmesh-sub' }, '点击右上角「开启配对 (120s)」，随后短按子节点机身 Mesh / WPS / 易展键即可入网')
-						])
-					]),
-					E('div', { 'class': 'zmesh-ac-step' }, [
-						E('span', { 'class': 'zmesh-ac-step-num' }, '3'),
-						E('div', {}, [
-							E('strong', { 'style': 'font-size:12.5px;' }, '统一 Wi-Fi 与漫游策略'),
-							E('div', { 'class': 'zmesh-sub' }, '前往「无线与组网」配置主 Wi-Fi、密码、IoT 与访客网络，保存后即时同步至全网 AP')
-						])
-					])
-				]) : ''
+				])
 			]),
 
 			isEnabled ? (function() {

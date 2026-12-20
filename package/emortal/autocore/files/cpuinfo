@@ -5,7 +5,29 @@
 CPUINFO_PATH="/proc/cpuinfo"
 CPUFREQ_PATH="/sys/devices/system/cpu/cpufreq/policy0/cpuinfo_cur_freq"
 
-cpu_arch="$(cat "$CPUINFO_PATH" 2>/dev/null | awk -F ': ' '/model name/ {print $2}' | head -n1 || echo 'N/A')"
+cpu_arch="$(awk -F ': ' '/model name/ {print $2; exit}' "$CPUINFO_PATH" 2>/dev/null)"
+if [ -z "$cpu_arch" ]; then
+	cpu_part="$(awk -F ': ' '/CPU part/ {print tolower($2); exit}' "$CPUINFO_PATH" 2>/dev/null)"
+	case "$cpu_part" in
+	0xd03) cpu_arch="ARMv8 Cortex-A53" ;;
+	0xd04) cpu_arch="ARMv8 Cortex-A35" ;;
+	0xd05) cpu_arch="ARMv8 Cortex-A55" ;;
+	0xd07) cpu_arch="ARMv8 Cortex-A57" ;;
+	0xd08) cpu_arch="ARMv8 Cortex-A72" ;;
+	0xd09) cpu_arch="ARMv8 Cortex-A73" ;;
+	0xd0a) cpu_arch="ARMv8 Cortex-A75" ;;
+	0xd0b) cpu_arch="ARMv8 Cortex-A76" ;;
+	0xd41) cpu_arch="ARMv8 Cortex-A78" ;;
+	*)
+		cpu_arch_ver="$(awk -F ': ' '/CPU architecture/ {print $2; exit}' "$CPUINFO_PATH" 2>/dev/null)"
+		if [ "$cpu_arch_ver" = "8" ]; then
+			cpu_arch="ARMv8 Processor"
+		else
+			cpu_arch="$(uname -m 2>/dev/null || echo 'N/A')"
+		fi
+		;;
+	esac
+fi
 
 case "$DISTRIB_TARGET" in
 x86/*)

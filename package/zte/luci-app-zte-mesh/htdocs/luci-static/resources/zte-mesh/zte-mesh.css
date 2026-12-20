@@ -123,9 +123,9 @@ body.dark .zmesh-modal {
 	top: 0;
 	left: 0;
 	right: 0;
-	height: 3px;
-	background: linear-gradient(90deg, var(--zmesh-ok), var(--zmesh-accent-fill), var(--zmesh-cyan));
-	opacity: 0.9;
+	height: 2px;
+	background: var(--zmesh-ok);
+	opacity: 0.85;
 }
 
 .zmesh-hero-title-row {
@@ -408,18 +408,29 @@ body.dark .zmesh-modal {
 .zmesh-switch input[type="checkbox"] {
 	appearance: none !important;
 	-webkit-appearance: none !important;
+	display: inline-block !important;
 	width: 38px !important;
 	height: 21px !important;
 	min-width: 38px !important;
 	min-height: 21px !important;
 	max-width: 38px !important;
 	max-height: 21px !important;
+	padding: 0 !important;
+	margin: 0 !important;
 	border-radius: 999px !important;
 	background: var(--zmesh-border-strong) !important;
+	background-image: none !important;
 	border: 1px solid transparent !important;
+	box-shadow: none !important;
 	position: relative;
 	transition: background-color .18s ease, border-color .18s ease;
 	cursor: pointer;
+}
+
+.zmesh-switch input[type="checkbox"]::before,
+.zmesh-switch input[type="checkbox"]:checked::before {
+	content: none !important;
+	display: none !important;
 }
 
 .zmesh-switch input[type="checkbox"]::after {
@@ -437,6 +448,8 @@ body.dark .zmesh-modal {
 
 .zmesh-switch input[type="checkbox"]:checked {
 	background: var(--zmesh-ok) !important;
+	background-image: none !important;
+	border-color: transparent !important;
 }
 
 .zmesh-switch input[type="checkbox"]:checked::after {

@@ -8,7 +8,7 @@ var callNpuStatus = rpc.declare({
 	expect: { '': {} }
 });
 
-var CSS_ID = 'zte-npu-overview-css-v1';
+var CSS_ID = 'zte-npu-overview-css-v2';
 var prevRateSample = null;
 
 function ensureStyle() {
@@ -17,32 +17,21 @@ function ensureStyle() {
 	var st = document.createElement('style');
 	st.id = CSS_ID;
 	st.textContent = [
-		'.znpu-wrap { --zn-bg: var(--v-surface-2, #ffffff); --zn-bg-alt: var(--v-surface-3, #f3f5f8); --zn-line: var(--v-line, rgba(15,23,42,0.12)); --zn-text: var(--v-text, #14171a); --zn-muted: var(--v-text-2, #5f666f); --zn-ok: var(--v-ok, #0b7f6c); --zn-ok-soft: var(--v-ok-soft, rgba(11,127,108,0.12)); --zn-warn: var(--v-warn, #b45309); --zn-warn-soft: var(--v-warn-soft, rgba(214,138,0,0.15)); --zn-err: var(--v-err, #c42b2b); --zn-err-soft: var(--v-err-soft, rgba(196,43,43,0.12)); --zn-info: var(--v-info, #1c64c4); --zn-info-soft: var(--v-info-soft, rgba(28,100,196,0.11)); --zn-accent: var(--v-accent-text, #2563eb); --zn-accent-soft: var(--v-accent-soft, rgba(37,99,235,0.11)); --zn-mono: var(--v-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); color: var(--zn-text); }',
-		':root[data-darkmode="true"] .znpu-wrap, body.dark .znpu-wrap { --zn-bg: var(--v-surface-2, #1b1d21); --zn-bg-alt: var(--v-surface-3, #22252a); --zn-line: var(--v-line, #262a2f); --zn-text: var(--v-text, #e8eaed); --zn-muted: var(--v-text-2, #a9afb7); --zn-ok: var(--v-ok, #2dd4bf); --zn-ok-soft: var(--v-ok-soft, rgba(45,212,191,0.12)); --zn-warn: var(--v-warn, #f5b84a); --zn-warn-soft: var(--v-warn-soft, rgba(245,184,74,0.13)); --zn-err: var(--v-err, #ff6b6b); --zn-err-soft: var(--v-err-soft, rgba(255,107,107,0.12)); --zn-info: var(--v-info, #6cb4ff); --zn-info-soft: var(--v-info-soft, rgba(108,180,255,0.12)); --zn-accent: var(--v-accent-text, #c8f031); --zn-accent-soft: var(--v-accent-soft, rgba(200,240,49,0.1)); }',
-		'.znpu-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:12px; }',
-		'.znpu-badges { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }',
-		'.znpu-pill { display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:999px; font-size:11.5px; font-weight:600; line-height:1.35; border:1px solid transparent; }',
-		'.znpu-pill-ok { color:var(--zn-ok); background:var(--zn-ok-soft); }',
-		'.znpu-pill-warn { color:var(--zn-warn); background:var(--zn-warn-soft); }',
-		'.znpu-pill-err { color:var(--zn-err); background:var(--zn-err-soft); }',
-		'.znpu-pill-info { color:var(--zn-info); background:var(--zn-info-soft); }',
-		'.znpu-pill-accent { color:var(--zn-accent); background:var(--zn-accent-soft); }',
-		'.znpu-pill-muted { color:var(--zn-muted); background:var(--zn-bg-alt); border-color:var(--zn-line); }',
-		'.znpu-dot { width:7px; height:7px; border-radius:50%; background:currentColor; display:inline-block; }',
-		'.znpu-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(215px, 1fr)); gap:10px; margin-bottom:12px; }',
-		'.znpu-card { background:var(--zn-bg-alt); border:1px solid var(--zn-line); border-radius:8px; padding:11px 13px; display:flex; flex-direction:column; gap:5px; }',
-		'.znpu-k { font-size:11.5px; font-weight:600; color:var(--zn-muted); display:flex; justify-content:space-between; align-items:center; gap:6px; }',
-		'.znpu-v { font-size:16px; font-weight:700; font-family:var(--zn-mono); letter-spacing:-0.01em; line-height:1.3; }',
-		'.znpu-sub { font-size:11.5px; color:var(--zn-muted); font-family:var(--zn-mono); line-height:1.45; }',
-		'.znpu-bar { height:5px; width:100%; border-radius:999px; background:var(--zn-line); overflow:hidden; margin-top:2px; }',
-		'.znpu-bar-fill { height:100%; border-radius:999px; background:var(--zn-ok); transition:width .25s ease; }',
-		'.znpu-queues { display:grid; grid-template-columns:repeat(auto-fit, minmax(110px, 1fr)); gap:6px; margin-bottom:12px; }',
-		'.znpu-q { background:var(--zn-bg-alt); border:1px solid var(--zn-line); border-radius:6px; padding:6px 8px; font-family:var(--zn-mono); font-size:11px; }',
-		'.znpu-q-top { display:flex; justify-content:space-between; color:var(--zn-muted); margin-bottom:2px; }',
-		'.znpu-q-val { font-weight:600; color:var(--zn-text); }',
-		'.znpu-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:flex-end; }',
-		'.znpu-link { display:inline-flex; align-items:center; gap:5px; padding:5px 11px; border-radius:6px; font-size:12px; font-weight:600; border:1px solid var(--zn-line); background:var(--zn-bg); color:var(--zn-text); text-decoration:none !important; }',
-		'.znpu-link:hover { border-color:var(--zn-accent); color:var(--zn-accent); }'
+		'.znpu-val { display:inline-flex; align-items:center; flex-wrap:wrap; gap:6px 10px; }',
+		'.znpu-dot { width:8px; height:8px; border-radius:50%; display:inline-block; flex:none; }',
+		'.znpu-dot-ok { background:var(--v-ok, #0b7f6c); }',
+		'.znpu-dot-warn { background:var(--v-warn, #b45309); }',
+		'.znpu-dot-err { background:var(--v-err, #c42b2b); }',
+		'.znpu-dot-off { background:var(--v-text-3, #8a9099); }',
+		'.znpu-main { font-weight:600; color:var(--v-text, inherit); }',
+		'.znpu-mono { font-family:var(--v-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); font-variant-numeric:tabular-nums; }',
+		'.znpu-meta { font-size:90%; color:var(--v-text-2, #6b7280); }',
+		'.znpu-link { font-size:90%; font-weight:600; color:var(--v-accent-text, #2563eb); text-decoration:none; }',
+		'.znpu-link:hover { text-decoration:underline; }',
+		'.znpu-qgrid { display:grid; grid-template-columns:repeat(auto-fit, minmax(115px, 1fr)); gap:6px; width:100%; }',
+		'.znpu-qcell { display:flex; justify-content:space-between; align-items:center; gap:6px; padding:4px 8px; border-radius:var(--v-r-sm, 6px); background:var(--v-surface-3, rgba(127,127,127,0.08)); border:1px solid var(--v-line, rgba(127,127,127,0.18)); font-size:85%; }',
+		'.znpu-qk { color:var(--v-text-2, #6b7280); }',
+		'.znpu-qv { font-weight:600; color:var(--v-text, inherit); }'
 	].join('\n');
 	document.head.appendChild(st);
 }
@@ -73,21 +62,17 @@ function fmtRateBps(bytesPerSec) {
 	return Math.round(bits) + ' bit/s';
 }
 
-function pill(tone, text, dot) {
-	var kids = [];
-	if (dot)
-		kids.push(E('span', { 'class': 'znpu-dot' }));
-	kids.push(text);
-	return E('span', { 'class': 'znpu-pill znpu-pill-' + tone }, kids);
+function dot(tone) {
+	return E('span', { 'class': 'znpu-dot znpu-dot-' + tone });
 }
 
-var QUEUE_NAMES = [
+var QUEUE_LABELS = [
 	'Q0 实时', 'Q1 游戏', 'Q2 视频', 'Q3 网页',
 	'Q4 默认', 'Q5 批量', 'Q6 下载', 'Q7 P2P'
 ];
 
 return baseclass.extend({
-	title: _('ZX279133 NPU Hardware Acceleration'),
+	title: _('NPU Hardware Acceleration'),
 
 	load: function() {
 		ensureStyle();
@@ -103,7 +88,6 @@ return baseclass.extend({
 		var telem = d.telemetry || {};
 		var sqm = d.sqm || {};
 		var sec = d.sec || {};
-		var soc = d.soc || {};
 		var clim = d.client_limits || {};
 
 		var now = Date.now();
@@ -127,156 +111,123 @@ return baseclass.extend({
 		var sqmActive = !!(sqm.enabled || qos.sqm_hw);
 		var plcrAct = Number((telem.ok ? telem.plcr_active : sqm.cap_buckets) || 0);
 		var plcrMax = Number((telem.ok && telem.plcr_max ? telem.plcr_max : qos.plcr_buckets) || 0);
-		var plcrPct = (plcrMax > 0) ? Math.min(100, Math.round(plcrAct * 100 / plcrMax)) : 0;
 
-		var badges = [
-			pill(d.available && d.fnoffload ? 'ok' : (d.available ? 'warn' : 'err'),
-				d.available ? _('ZFP V4.0 Active') : _('NPU Offline'), true)
-		];
+		/* Row 1: Offload Engine */
+		var engineFeats = [];
 		if (d.flowtable_hw)
-			badges.push(pill('info', _('Flowtable HW')));
-		if (d.dsa_switch)
-			badges.push(pill('accent', 'RTL8372N 5×2.5G'));
-		if (d.tun_xdp)
-			badges.push(pill('info', 'TUN-XDP'));
-		if (qos.nat66)
-			badges.push(pill('muted', 'NAT66'));
+			engineFeats.push(_('Flowtable HW'));
 		if (qos['4in6_pppoe'])
-			badges.push(pill('muted', '4in6-PPPoE'));
-		if (typeof soc.slot === 'number' && soc.slot >= 0)
-			badges.push(pill('ok', _('Slot') + ' ' + (soc.slot + 1)));
+			engineFeats.push('4in6-PPPoE');
+		if (d.tun_xdp)
+			engineFeats.push('TUN-XDP');
+		if (qos.nat66)
+			engineFeats.push('NAT66');
+		if (d.dsa_switch)
+			engineFeats.push(_('5×2.5G Switch'));
 
-		var cards = [];
+		var engineTone = d.available && d.fnoffload ? 'ok' : (d.available ? 'warn' : 'err');
+		var engineText = d.available
+			? (d.fnoffload ? _('ZFP V4.0 Active') : _('ZFP V4.0 Standby'))
+			: _('NPU Offline');
+		var engineCell = E('div', { 'class': 'znpu-val' }, [
+			dot(engineTone),
+			E('span', { 'class': 'znpu-main' }, engineText),
+			engineFeats.length ? E('span', { 'class': 'znpu-meta' }, engineFeats.join(' · ')) : ''
+		]);
 
-		/* Card 1: HW Flows */
-		cards.push(E('div', { 'class': 'znpu-card' }, [
-			E('div', { 'class': 'znpu-k' }, [
-				E('span', {}, _('Hardware Offload Flows')),
-				pill(flows.ok ? 'ok' : 'muted', flows.ok ? 'ZCAM+DDR' : '-')
-			]),
-			E('div', { 'class': 'znpu-v' }, String(totalFlows)),
-			E('div', { 'class': 'znpu-sub' },
-				'ZCAM ' + zcamFlows + ' · DDR ' + ddrFlows +
-				' | ↑' + Number(flows.upstream || 0) + ' ↓' + Number(flows.downstream || 0) +
-				(flows.policed ? (' · PLCR ' + flows.policed) : ''))
-		]));
+		/* Row 2: Hardware Flows */
+		var flowDetail = 'ZCAM ' + zcamFlows + ' · DDR ' + ddrFlows +
+			' · ↑' + Number(flows.upstream || 0) + ' / ↓' + Number(flows.downstream || 0) +
+			(flows.policed ? (' · PLCR ' + flows.policed) : '');
+		var flowCell = E('div', { 'class': 'znpu-val' }, [
+			E('span', { 'class': 'znpu-main znpu-mono' }, String(totalFlows)),
+			E('span', { 'class': 'znpu-meta znpu-mono' }, flowDetail)
+		]);
 
-		/* Card 2: Offload Traffic & Rate */
-		var txVal = (ulRate !== null && dlRate !== null)
-			? ('↓ ' + fmtRateBps(dlRate) + ' / ↑ ' + fmtRateBps(ulRate))
+		/* Row 3: Offload Throughput */
+		var rateMain = (ulRate !== null && dlRate !== null)
+			? ('↓ ' + fmtRateBps(dlRate) + ' · ↑ ' + fmtRateBps(ulRate))
 			: (telem.ok ? fmtBytes(telem.total_tx_bytes) : fmtBytes(flows.bytes));
-		var txSub = telem.ok
-			? (_('Cumulative') + ': ↓' + fmtBytes(telem.dl_tx_bytes) + ' · ↑' + fmtBytes(telem.ul_tx_bytes))
+		var rateSub = telem.ok
+			? (_('Cumulative') + ': ↓ ' + fmtBytes(telem.dl_tx_bytes) + ' · ↑ ' + fmtBytes(telem.ul_tx_bytes))
 			: (_('Active Flow Stats') + ': ' + Number(flows.packets || 0) + ' pkts · ' + fmtBytes(flows.bytes));
-		cards.push(E('div', { 'class': 'znpu-card' }, [
-			E('div', { 'class': 'znpu-k' }, [
-				E('span', {}, _('NPU Offload Traffic')),
-				pill(telem.hw_ready ? 'ok' : 'muted', telem.hw_ready ? _('HW Counter') : _('Flow Stat'))
-			]),
-			E('div', { 'class': 'znpu-v', 'style': 'font-size:14px;' }, txVal),
-			E('div', { 'class': 'znpu-sub' }, txSub)
-		]));
+		var rateCell = E('div', { 'class': 'znpu-val' }, [
+			E('span', { 'class': 'znpu-main znpu-mono' }, rateMain),
+			E('span', { 'class': 'znpu-meta znpu-mono' }, rateSub)
+		]);
 
-		/* Card 3: NPU Smart SQM v5 & QoS */
-		var sqmLabel = sqmActive ? _('Active (Smart SQM v5)') : (qos.queue_split ? _('8Q Passthrough') : _('Idle'));
-		var qosSubParts = [];
+		/* Row 4: NPU QoS / Smart SQM */
+		var sqmText = sqmActive
+			? _('Active (Smart SQM v5)')
+			: (qos.queue_split ? _('8Q Passthrough') : _('Hardware Passthrough'));
+		var qosMeta = [];
+		if (!sqmActive)
+			qosMeta.push(_('Hardware 8-queue DRR/SP ready'));
 		if (plcrMax > 0)
-			qosSubParts.push('PLCR ' + plcrAct + '/' + plcrMax);
-		if (qos.seddr_mb)
-			qosSubParts.push('SE-DDR ' + qos.seddr_mb + ' MiB');
-		if (qos.shaper_count)
-			qosSubParts.push(_('Shapers') + ' ' + qos.shaper_count);
-		if (sqm.ok && sqm.flow_caps)
-			qosSubParts.push(_('Caps') + ' ' + sqm.flow_caps);
+			qosMeta.push('PLCR ' + plcrAct + '/' + plcrMax);
+		if (sqmActive && qos.shaper_count)
+			qosMeta.push(_('Shapers') + ' ' + qos.shaper_count);
+		if (sqmActive && sqm.ok && sqm.flow_caps)
+			qosMeta.push(_('Caps') + ' ' + sqm.flow_caps);
 		if (clim.ok && clim.count)
-			qosSubParts.push(_('MAC Limits') + ' ' + clim.count + '/' + clim.capacity);
-		cards.push(E('div', { 'class': 'znpu-card' }, [
-			E('div', { 'class': 'znpu-k' }, [
-				E('span', {}, _('NPU QoS / Smart SQM')),
-				pill(sqmActive ? 'ok' : 'muted', sqmActive ? _('ON') : _('PASS'))
-			]),
-			E('div', { 'class': 'znpu-v', 'style': 'font-size:14px;' }, sqmLabel),
-			E('div', { 'class': 'znpu-sub' }, qosSubParts.length ? qosSubParts.join(' · ') : _('Hardware 8-queue DRR/SP ready')),
-			plcrMax > 0 ? E('div', { 'class': 'znpu-bar' }, [
-				E('div', { 'class': 'znpu-bar-fill', 'style': 'width:' + Math.max(plcrAct > 0 ? 4 : 0, plcrPct) + '%;' })
-			]) : ''
-		]));
+			qosMeta.push(_('MAC Limits') + ' ' + clim.count + '/' + clim.capacity);
+		var qosCell = E('div', { 'class': 'znpu-val' }, [
+			dot(sqmActive ? 'ok' : 'off'),
+			E('span', { 'class': 'znpu-main' }, sqmText),
+			qosMeta.length ? E('span', { 'class': 'znpu-meta znpu-mono' }, qosMeta.join(' · ')) : '',
+			E('a', { 'class': 'znpu-link', 'href': L.url('admin', 'network', 'zte-sqm') }, _('Configure SQM') + ' →')
+		]);
 
-		/* Card 4: BTTL SEC Hardware Crypto */
+		/* Row 5 (conditional): Hardware Crypto */
 		var secMain = sec.ok
 			? ('BTTL SEC PD' + sec.queue_id + ' · ' + sec.alg_count + ' ' + _('algs'))
 			: (sec.devcrypto ? '/dev/crypto' : _('Software'));
-		var secSub = [];
+		var secMeta = [];
 		if (sec.ok) {
-			secSub.push(_('Depth') + ' ' + sec.queue_depth);
-			secSub.push(_('Sessions') + ' ' + sec.max_sessions);
+			secMeta.push(_('Depth') + ' ' + sec.queue_depth);
+			secMeta.push(_('Sessions') + ' ' + sec.max_sessions);
 		}
 		if (sec.devcrypto)
-			secSub.push('/dev/crypto');
+			secMeta.push('/dev/crypto');
 		if (sec.ktls)
-			secSub.push('kTLS');
+			secMeta.push('kTLS');
 		if (sec.kat_passed)
-			secSub.push('KAT PASS');
-		cards.push(E('div', { 'class': 'znpu-card' }, [
-			E('div', { 'class': 'znpu-k' }, [
-				E('span', {}, _('Hardware Crypto Engine')),
-				pill(sec.ok ? 'ok' : 'warn', sec.ok ? 'BTTL SEC' : _('SW'))
-			]),
-			E('div', { 'class': 'znpu-v', 'style': 'font-size:14px;' }, secMain),
-			E('div', { 'class': 'znpu-sub' }, secSub.length ? secSub.join(' · ') : '-')
-		]));
+			secMeta.push(_('KAT Passed'));
+		var secCell = E('div', { 'class': 'znpu-val' }, [
+			dot(sec.ok || sec.devcrypto ? 'ok' : 'off'),
+			E('span', { 'class': 'znpu-main znpu-mono' }, secMain),
+			secMeta.length ? E('span', { 'class': 'znpu-meta znpu-mono' }, secMeta.join(' · ')) : ''
+		]);
 
-		/* Card 5: SoC PVT & CPUFreq */
-		var hasTemp = (soc.temp_mc !== null && soc.temp_mc !== undefined);
-		var tempC = hasTemp ? (Number(soc.temp_mc) / 1000.0) : null;
-		var tempTone = !hasTemp ? 'muted' : (tempC >= 80 ? 'err' : (tempC >= 70 ? 'warn' : 'ok'));
-		var freqMhz = (soc.cpu_khz !== null && soc.cpu_khz !== undefined) ? Math.round(Number(soc.cpu_khz) / 1000) : null;
-		var socMain = hasTemp ? (tempC.toFixed(1) + ' °C') : (freqMhz ? (freqMhz + ' MHz') : '-');
-		var socSub = [];
-		if (freqMhz)
-			socSub.push('CPU ' + freqMhz + ' MHz' + (soc.cpu_gov ? (' (' + soc.cpu_gov + ')') : ''));
-		if (soc.vdd_mv !== null && soc.vdd_mv !== undefined)
-			socSub.push('VDD ' + (Number(soc.vdd_mv) / 1000.0).toFixed(3) + ' V');
-		if (sqm.wan_dev)
-			socSub.push('WAN ' + sqm.wan_dev);
-		cards.push(E('div', { 'class': 'znpu-card' }, [
-			E('div', { 'class': 'znpu-k' }, [
-				E('span', {}, _('SoC PVT & Frequency')),
-				pill(tempTone, hasTemp ? (tempC >= 80 ? _('Hot') : _('Normal')) : 'PVT')
-			]),
-			E('div', { 'class': 'znpu-v' }, socMain),
-			E('div', { 'class': 'znpu-sub' }, socSub.length ? socSub.join(' · ') : '-')
-		]));
+		var fields = [
+			_('Offload Engine'), engineCell,
+			_('HW Flows'), flowCell,
+			_('Offload Rate'), rateCell,
+			_('NPU QoS / Smart SQM'), qosCell
+		];
 
-		/* Optional 8-queue breakdown when SQM has traffic */
-		var qNodes = [];
-		var queues = Array.isArray(sqm.queues) ? sqm.queues : [];
-		var hasQueueTraffic = queues.some(function(q) {
-			return Number(q.flows || 0) > 0 || Number(q.bytes || 0) > 0;
-		});
-		if (sqm.ok && hasQueueTraffic) {
-			qNodes = queues.map(function(q, idx) {
-				return E('div', { 'class': 'znpu-q' }, [
-					E('div', { 'class': 'znpu-q-top' }, [
-						E('span', {}, QUEUE_NAMES[idx] || ('Q' + idx)),
-						E('span', {}, String(Math.max(0, Number(q.flows || 0))) + 'f')
-					]),
-					E('div', { 'class': 'znpu-q-val' }, fmtBytes(q.bytes || 0))
-				]);
-			});
+		if (sqmActive && Array.isArray(telem.queues) && telem.queues.length >= 8) {
+			var qCells = [];
+			for (var i = 0; i < 8; i++) {
+				var q = telem.queues[i] || {};
+				qCells.push(E('div', { 'class': 'znpu-qcell znpu-mono' }, [
+					E('span', { 'class': 'znpu-qk' }, QUEUE_LABELS[i]),
+					E('span', { 'class': 'znpu-qv' }, fmtBytes(q.bytes || 0))
+				]));
+			}
+			fields.push(_('Hardware Queues'), E('div', { 'class': 'znpu-qgrid' }, qCells));
 		}
 
-		return E('div', { 'class': 'znpu-wrap' }, [
-			E('div', { 'class': 'znpu-head' }, [
-				E('div', { 'class': 'znpu-badges' }, badges),
-				E('div', { 'class': 'znpu-actions' }, [
-					E('a', { 'class': 'znpu-link', 'href': L.url('admin/network/zte-sqm') }, _('NPU Smart SQM')),
-					E('a', { 'class': 'znpu-link', 'href': L.url('admin/network/zte-mesh') }, _('ZTE Mesh AC')),
-					E('a', { 'class': 'znpu-link', 'href': L.url('admin/system/zte-fwslot') }, _('Firmware Slots'))
-				])
-			]),
-			E('div', { 'class': 'znpu-grid' }, cards),
-			qNodes.length ? E('div', { 'class': 'znpu-queues' }, qNodes) : ''
-		]);
+		fields.push(_('Hardware Crypto Engine'), secCell);
+
+		var table = E('table', { 'class': 'table' });
+		for (var idx = 0; idx < fields.length; idx += 2) {
+			table.appendChild(E('tr', { 'class': 'tr' }, [
+				E('td', { 'class': 'td left', 'width': '33%' }, [ fields[idx] ]),
+				E('td', { 'class': 'td left' }, [ fields[idx + 1] ])
+			]));
+		}
+
+		return table;
 	}
 });

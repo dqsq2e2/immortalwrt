@@ -3,11 +3,11 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: zh_Hans\n"
 
-msgid "ZTE Mesh AC"
-msgstr "ZTE Mesh 组网"
+msgid "ZTE Mesh"
+msgstr "ZTE Mesh"
 
-msgid "Multi-AP & ZTE 1905.1 controller"
-msgstr "多 AP 与中兴 1905.1 有线 AC 控制器"
+msgid "ZTE 1905.1 & Multi-AP controller"
+msgstr "中兴 1905.1 与多 AP 有线控制器"
 
 msgid "Mesh service disabled"
 msgstr "Mesh 服务未启用"
