@@ -578,14 +578,38 @@ static void erase_slot(struct mtd *m)
 	}
 }
 
+/*
+ * Erase every existing valid version header block in @m before erasing the
+ * body blocks from offset 0. When overwriting a slot whose old header carries
+ * the highest serial (especially the currently running slot in place), clearing
+ * the old header first ensures a power cut mid-erase or mid-write leaves the
+ * bootloader falling back cleanly to the other valid slot instead of trying to
+ * boot a half-erased slot.
+ */
+static void erase_old_headers(struct mtd *m)
+{
+	long hpos;
+
+	while ((hpos = slot_scan(m, NULL)) >= 0) {
+		fprintf(stderr, "  erasing old header at %#lx before body erase\n", hpos);
+		if (mtd_erase(m, (uint64_t)hpos) < 0) {
+			fprintf(stderr,
+				"  old header erase failed at %#lx, marking the block bad\n",
+				hpos);
+			mtd_mark_bad(m, (uint64_t)hpos);
+		}
+	}
+}
+
 static void write_and_verify_slot(struct mtd *m, const struct package *p,
-				  uint32_t slot_ofs, uint32_t serial)
+				  uint32_t slot_ofs, uint32_t serial,
+				  bool erase_header_first)
 {
 	uint8_t hdr[VER_HDR_SIZE];
 	uint8_t blk[MAX_ERASE_SIZE];
 	uint32_t bs = m->info.erasesize, read_serial = 0;
 	uint32_t needed_blocks, good_blocks;
-	uint64_t ofs = 0, left = p->body_len;
+	uint64_t ofs = 0, hdr_ofs = 0, left = p->body_len;
 	const uint8_t *src = p->body;
 	const char *why;
 
@@ -605,6 +629,9 @@ static void write_and_verify_slot(struct mtd *m, const struct package *p,
 	wr32(hdr, H_NEW, 1);
 	/* H_CRC covers [0:0xa4] and is unaffected; H_CRC2 covers the serial. */
 	wr32(hdr, H_CRC2, crc32(hdr, H_CRC2));
+
+	if (erase_header_first)
+		erase_old_headers(m);
 
 	erase_slot(m);
 
@@ -636,13 +663,16 @@ static void write_and_verify_slot(struct mtd *m, const struct package *p,
 	/* Version header goes in the next good block after the body. */
 	memset(blk, 0xff, bs);
 	memcpy(blk, hdr, VER_HDR_SIZE);
-	write_block(m, ofs, blk);
+	hdr_ofs = write_block(m, ofs, blk) - bs;
 
 	/* Verify both the header scan and payload CRCs read back intact. */
-	if (slot_scan(m, &read_serial) < 0 || read_serial != serial)
+	if (slot_scan(m, &read_serial) < 0 || read_serial != serial) {
+		mtd_erase(m, hdr_ofs);
 		errno = EIO, die("header verify failed after flash");
+	}
 	why = slot_verify(m, hdr);
 	if (why) {
+		mtd_erase(m, hdr_ofs);
 		fprintf(stderr, "zte-fwslot: verify after flash failed: %s\n", why);
 		exit(1);
 	}
@@ -678,10 +708,11 @@ static int cmd_check_kernel(const char *path)
 	return 0;
 }
 
-static int cmd_flash(const char *path)
+static int cmd_flash(const char *path, int req_slot, bool force)
 {
 	struct package p;
 	int target_slot, idx, running, lock_fd;
+	bool in_place;
 	struct mtd m;
 	uint32_t bs, serial;
 
@@ -694,11 +725,69 @@ static int cmd_flash(const char *path)
 
 	lock_fd = fwslot_lock_acquire();
 
-	/* The running slot comes from the bootinfo driver; flash the other one. */
+	/*
+	 * By default flash the inactive slot (`running ^ 1`). When `--slot 0|1`
+	 * explicitly targets the running slot (in-place upgrade, e.g. to keep a
+	 * vendor slot untouched), verify that the other slot is CRC-intact first
+	 * so a power cut mid-flash falls back cleanly after the old header block
+	 * is erased.
+	 */
 	running = slot_index(running_slot_offset());
-	if (running < 0)
-		errno = ENODEV, die("cannot tell which slot is running");
-	target_slot = running ^ 1;
+	if (req_slot < 0) {
+		if (running < 0)
+			errno = ENODEV, die("cannot tell which slot is running");
+		target_slot = running ^ 1;
+	} else {
+		if (running < 0 && !force)
+			errno = ENODEV, die("cannot tell which slot is running (pass --force with --slot)");
+		target_slot = req_slot;
+	}
+	in_place = (running >= 0 && target_slot == running);
+
+	if (in_place) {
+		int other = target_slot ^ 1;
+		int oidx = mtd_find_by_offset(slot_start[other]);
+		const char *problem = NULL;
+
+		if (oidx < 0) {
+			problem = "partition missing";
+		} else {
+			struct mtd om;
+			uint8_t ohdr[VER_HDR_SIZE];
+			long ohpos;
+
+			mtd_open(&om, oidx, false);
+			ohpos = slot_scan(&om, NULL);
+			if (ohpos < 0) {
+				problem = "empty (no valid firmware)";
+			} else {
+				mtd_read(&om, ohpos, ohdr, sizeof(ohdr));
+				problem = slot_verify(&om, ohdr);
+			}
+			close(om.fd);
+		}
+
+		if (problem) {
+			if (!force) {
+				fprintf(stderr,
+					"zte-fwslot: refusing in-place flash of running slot %d: "
+					"fallback slot %d is %s (pass --force to override)\n",
+					target_slot, other, problem);
+				close(lock_fd);
+				free(p.data);
+				return 1;
+			}
+			fprintf(stderr,
+				"zte-fwslot: warning: forcing in-place flash of running slot %d "
+				"while fallback slot %d is %s\n",
+				target_slot, other, problem);
+		} else {
+			fprintf(stderr,
+				"zte-fwslot: fallback slot %d verified intact; "
+				"flashing running slot %d in place\n",
+				other, target_slot);
+		}
+	}
 
 	idx = mtd_find_by_offset(slot_start[target_slot]);
 	if (idx < 0)
@@ -712,10 +801,10 @@ static int cmd_flash(const char *path)
 	if (serial == UINT32_MAX)
 		errno = ERANGE, die("slot serial overflow");
 	serial += 1;
-	fprintf(stderr, "flashing slot %d (mtd%d), serial %u, body %#x\n",
-		target_slot, idx, serial, p.body_len);
+	fprintf(stderr, "flashing slot %d (mtd%d)%s, serial %u, body %#x\n",
+		target_slot, idx, in_place ? " [in-place]" : "", serial, p.body_len);
 
-	write_and_verify_slot(&m, &p, slot_start[target_slot], serial);
+	write_and_verify_slot(&m, &p, slot_start[target_slot], serial, true);
 
 	close(m.fd);
 	close(lock_fd);
@@ -775,7 +864,7 @@ static int cmd_flash_single(const char *dev, const char *path)
 	fprintf(stderr, "flashing single slot %s (start %#x), serial %u, body %#x, fs %#x\n",
 		devpath, slot_ofs, serial, p.body_len, rd32(p.hdr, H_FS_SIZE));
 
-	write_and_verify_slot(&m, &p, slot_ofs, serial);
+	write_and_verify_slot(&m, &p, slot_ofs, serial, false);
 
 	close(m.fd);
 	close(lock_fd);
@@ -973,8 +1062,38 @@ int main(int argc, char **argv)
 #endif
 {
 	crc_init();
-	if (argc == 3 && !strcmp(argv[1], "flash"))
-		return cmd_flash(argv[2]);
+	if (argc >= 3 && !strcmp(argv[1], "flash")) {
+		int req_slot = -1;
+		bool force = false;
+		const char *pkg = NULL;
+
+		for (int i = 2; i < argc; i++) {
+			uint32_t v = 0;
+
+			if (!strcmp(argv[i], "--slot")) {
+				if (i + 1 >= argc || !parse_u32_strict(argv[++i], &v) || v > 1) {
+					fprintf(stderr, "zte-fwslot: invalid --slot value (expected 0 or 1)\n");
+					return 1;
+				}
+				req_slot = (int)v;
+			} else if (!strcmp(argv[i], "--force")) {
+				force = true;
+			} else if (argv[i][0] == '-') {
+				fprintf(stderr, "zte-fwslot: unknown flash argument: %s\n", argv[i]);
+				return 1;
+			} else if (!pkg) {
+				pkg = argv[i];
+			} else {
+				fprintf(stderr, "zte-fwslot: unexpected flash argument: %s\n", argv[i]);
+				return 1;
+			}
+		}
+		if (!pkg) {
+			fprintf(stderr, "zte-fwslot: missing package path\n");
+			return 1;
+		}
+		return cmd_flash(pkg, req_slot, force);
+	}
 	if (argc == 4 && !strcmp(argv[1], "flash-single"))
 		return cmd_flash_single(argv[2], argv[3]);
 	if (argc == 3 && !strcmp(argv[1], "check"))
@@ -1017,9 +1136,10 @@ int main(int argc, char **argv)
 	fprintf(stderr,
 		"usage: zte-fwslot check <package.bin>               verify a dual-slot package\n"
 		"       zte-fwslot check-kernel <kernel-slot.bin>    verify a kernel-only slot package\n"
-		"       zte-fwslot flash <package.bin>               write package to the inactive slot\n"
+		"       zte-fwslot flash [--slot 0|1] [--force] <package.bin>\n"
+		"                                                    write package to inactive or specified slot\n"
 		"       zte-fwslot flash-single <mtd> <package.bin>  write slot package to a single MTD\n"
-		"       zte-fwslot switch                            check the other slot and select it\n"
+		"       zte-fwslot switch [--slot 0|1] [--serial N]  check the other slot and select it\n"
 		"       zte-fwslot info [-j]                         show both slots, -j as JSON\n");
 	return 1;
 }

@@ -23,6 +23,7 @@
 #         flashed to `kernel1` with automatic `ubi0:rootfs` cleanup.
 
 RAMFS_COPY_BIN='zte-fwslot nandwrite flash_erase ubiattach ubidetach ubiformat ubimkvol ubirmvol ubirsvol ubiupdatevol ubiblock'
+RAMFS_COPY_DATA="${RAMFS_COPY_DATA:+$RAMFS_COPY_DATA }/etc/config/zte_fwslot"
 
 zte_board_name() {
 	local name
@@ -1071,11 +1072,123 @@ zte_mtd_is_writeable() {
 	[ -n "$flags" ] && [ $(( flags & 0x400 )) -ne 0 ]
 }
 
+zte_sr1010_fwslot_supports_slot() {
+	zte-fwslot 2>&1 | grep -q -- '--slot'
+}
+
+zte_sr1010_read_upgrade_target() {
+	local cfg="/etc/config/zte_fwslot" val=""
+
+	if [ -r "$cfg" ]; then
+		val="$(awk '$1 == "option" && $2 == "upgrade_target" { print $3; exit }' "$cfg" 2>/dev/null | sed "s/['\"]//g")"
+	fi
+	case "$val" in
+		protect_vendor|inactive|slot0|slot1) echo "$val" ;;
+		*) echo "protect_vendor" ;;
+	esac
+}
+
+zte_sr1010_is_openwrt_ver() {
+	printf '%s' "$1" | grep -Eiq '^(ZWRT|LEDE|[A-Za-z0-9_]*Wrt)([^A-Za-z0-9_]|$)'
+}
+
+# Prints "<running> <target> <mode>" or returns non-zero when running slot is unknown.
+zte_sr1010_resolve_target_slot() {
+	local mode info running other other_line other_ver="" target
+
+	mode="$(zte_sr1010_read_upgrade_target)"
+	info="$(zte-fwslot info 2>/dev/null)" || return 1
+	running="$(printf '%s\n' "$info" | awk '/^running slot:/ { print $3; exit }')"
+	case "$running" in
+		0|1) ;;
+		*) return 1 ;;
+	esac
+	other=$(( running ^ 1 ))
+
+	other_line="$(printf '%s\n' "$info" | grep "^slot ${other}:")"
+	case "$other_line" in
+		*'version="'*)
+			other_ver="$(printf '%s' "$other_line" | sed -n 's/.*version="\([^"]*\)".*/\1/p')"
+			;;
+	esac
+
+	case "$mode" in
+		slot0) target=0 ;;
+		slot1) target=1 ;;
+		inactive) target="$other" ;;
+		*)
+			if [ -n "$other_ver" ] && ! zte_sr1010_is_openwrt_ver "$other_ver"; then
+				target="$running"
+			else
+				target="$other"
+			fi
+			;;
+	esac
+
+	printf '%s %s %s\n' "$running" "$target" "$mode"
+}
+
+zte_sr1010_check_image() {
+	local info running target mode
+
+	zte-fwslot check "$1" || return 1
+
+	if info="$(zte_sr1010_resolve_target_slot)"; then
+		set -- $info
+		running="$1"
+		target="$2"
+		mode="$3"
+		if [ "$target" = "$running" ] && ! zte_sr1010_fwslot_supports_slot; then
+			v "upgrade policy ($mode) targets running slot $target to protect the other slot, but installed zte-fwslot does not support --slot yet; aborting upgrade"
+			return 1
+		fi
+	fi
+	return 0
+}
+
+zte_sr1010_do_upgrade() {
+	local img="$1" info running target mode
+
+	if info="$(zte_sr1010_resolve_target_slot)"; then
+		set -- $info
+		running="$1"
+		target="$2"
+		mode="$3"
+		v "SR1010 firmware upgrade: mode=$mode running=slot$running target=slot$target"
+		if [ "$target" = "$running" ]; then
+			if ! zte_sr1010_fwslot_supports_slot; then
+				v "installed zte-fwslot lacks --slot support; refusing upgrade to protect other slot"
+				return 1
+			fi
+			zte-fwslot flash --slot "$target" "$img" || {
+				v "in-place firmware flash to slot $target failed"
+				return 1
+			}
+		elif zte_sr1010_fwslot_supports_slot; then
+			zte-fwslot flash --slot "$target" "$img" || {
+				v "firmware flash to slot $target failed; the running slot is unchanged"
+				return 1
+			}
+		else
+			zte-fwslot flash "$img" || {
+				v "firmware flash failed; the running slot is unchanged"
+				return 1
+			}
+		fi
+	else
+		zte-fwslot flash "$img" || {
+			v "firmware flash failed; the running slot is unchanged"
+			return 1
+		}
+	fi
+	zte_plugin_reset_overlay
+}
+
 platform_check_image() {
 	local k1 k ubi rfs rdata
 	case "$(zte_board_name)" in
 		zte,zx279133-sr1010)
-			zte-fwslot check "$1"
+			zte_sr1010_check_image "$1"
 			;;
 		zte,zx279133-sr1010-max)
 			zte_sr1010_max_check_image "$1"
@@ -1134,11 +1247,7 @@ platform_do_upgrade() {
 	local k1 k ubi rfs rdata
 	case "$(zte_board_name)" in
 		zte,zx279133-sr1010)
-			zte-fwslot flash "$1" || {
-				v "firmware flash failed; the running slot is unchanged"
-				return 1
-			}
-			zte_plugin_reset_overlay
+			zte_sr1010_do_upgrade "$1"
 			;;
 		zte,zx279133-sr1010-max)
 			zte_sr1010_max_do_upgrade "$1"

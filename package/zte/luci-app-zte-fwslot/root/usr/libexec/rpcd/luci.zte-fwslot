@@ -6,6 +6,7 @@
 #
 #   ubus call luci.zte-fwslot info
 #   ubus call luci.zte-fwslot switch '{"reboot":true}'
+#   ubus call luci.zte-fwslot set_upgrade_target '{"target":"protect_vendor"}'
 
 FWSLOT=${ZTE_FWSLOT:-/usr/sbin/zte-fwslot}
 UNSUPPORTED_MSG="Firmware slot switching is only supported on ZTE ZXSLC SR1010 (dual-slot)."
@@ -33,10 +34,33 @@ is_supported_sr1010() {
 	return 0
 }
 
+read_upgrade_target() {
+	local val=""
+
+	if command -v uci >/dev/null 2>&1; then
+		val="$(uci -q get zte_fwslot.main.upgrade_target 2>/dev/null)"
+	fi
+	if [ -z "$val" ] && [ -r /etc/config/zte_fwslot ]; then
+		val="$(awk '$1 == "option" && $2 == "upgrade_target" { print $3; exit }' /etc/config/zte_fwslot 2>/dev/null | sed "s/['\"]//g")"
+	fi
+	case "$val" in
+		protect_vendor|inactive|slot0|slot1) printf '%s' "$val" ;;
+		*) printf 'protect_vendor' ;;
+	esac
+}
+
+supports_slot_flash() {
+	if "$FWSLOT" 2>&1 | grep -q -- '--slot'; then
+		printf 'true'
+	else
+		printf 'false'
+	fi
+}
+
 case "$1" in
 list)
 	if is_supported_sr1010; then
-		printf '{ "info": {}, "switch": { "reboot": true, "slot": 0, "serial": 0 } }\n'
+		printf '{ "info": {}, "switch": { "reboot": true, "slot": 0, "serial": 0 }, "set_upgrade_target": { "target": "protect_vendor" } }\n'
 	else
 		printf '{}\n'
 	fi
@@ -49,10 +73,48 @@ call)
 			exit 0
 		fi
 		if out=$("$FWSLOT" info -j 2>&1); then
-			printf '%s\n' "$out"
+			target="$(read_upgrade_target)"
+			sup_slot="$(supports_slot_flash)"
+			case "$out" in
+			*'}')
+				printf '%s,"upgrade_target":"%s","supports_slot_flash":%s}\n' "${out%\}}" "$target" "$sup_slot"
+				;;
+			*)
+				printf '%s\n' "$out"
+				;;
+			esac
 		else
 			printf '{ "error": "%s" }\n' "$(esc "$out")"
 		fi
+		;;
+	set_upgrade_target)
+		read -r input
+		if ! is_supported_sr1010; then
+			printf '{ "result": 1, "message": "%s" }\n' "$(esc "$UNSUPPORTED_MSG")"
+			exit 0
+		fi
+		target=""
+		if command -v jsonfilter >/dev/null 2>&1; then
+			target=$(printf '%s' "$input" | jsonfilter -e '@.target' 2>/dev/null)
+		else
+			target=$(printf '%s' "$input" | sed -n 's/.*"target"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
+		fi
+		case "$target" in
+		protect_vendor|inactive|slot0|slot1)
+			mkdir -p /etc/config
+			[ -f /etc/config/zte_fwslot ] || : > /etc/config/zte_fwslot
+			if uci -q set zte_fwslot.main=fwslot && \
+			   uci -q set zte_fwslot.main.upgrade_target="$target" && \
+			   uci commit zte_fwslot; then
+				printf '{ "result": 0, "upgrade_target": "%s" }\n' "$target"
+			else
+				printf '{ "result": 1, "message": "failed to save upgrade target" }\n'
+			fi
+			;;
+		*)
+			printf '{ "result": 1, "message": "invalid upgrade target" }\n'
+			;;
+		esac
 		;;
 	switch)
 		read -r input

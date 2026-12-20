@@ -8,7 +8,7 @@
 		},
 		"write": {
 			"ubus": {
-				"luci.zte-fwslot": [ "switch" ]
+				"luci.zte-fwslot": [ "switch", "set_upgrade_target" ]
 			}
 		}
 	}

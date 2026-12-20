@@ -41,8 +41,8 @@ fw flash "$VENDOR" 2>/dev/null; t "flash vendor package" '[ $? -eq 0 ]'
 run_in $S0
 fw flash "$OWRT" 2>/dev/null;   t "flash OpenWrt package" '[ $? -eq 0 ]'
 v0=$(json 'd["slots"][0]["version"]'); echo "        slot 0 version: $v0"
-t "slot 0 holds the vendor firmware"  '[ -n "$v0" ] && [[ "$v0" != *ZWRT* ]] && [[ "$v0" != *ImmortalWrt* ]]'
-t "slot 1 holds ZWRT/ImmortalWrt"     'json "d[\"slots\"][1][\"version\"]" | grep -qE "ZWRT|ImmortalWrt"'
+t "slot 0 holds the vendor firmware"  '[ -n "$v0" ] && ! echo "$v0" | grep -qiE "ZWRT|ImmortalWrt|OpenWrt"'
+t "slot 1 holds ZWRT/ImmortalWrt"     'json "d[\"slots\"][1][\"version\"]" | grep -qiE "ZWRT|ImmortalWrt|OpenWrt"'
 t "newest header wins: next boot is slot 1" '[ "$(json "d[\"next\"]")" = 1 ]'
 t "running slot is reported"          '[ "$(json "d[\"running\"]")" = 0 ]'
 fw info | sed 's/^/        /'
@@ -87,7 +87,41 @@ echo "== unknown running slot is refused rather than guessed"
 fresh; run_in $S1; fw flash "$VENDOR" 2>/dev/null
 rm -f "$R/sys/firmware/zx279133/slot_offset"
 t "flash refuses"  '! fw flash "$OWRT" 2>/dev/null'
+t "flash --slot refuses without --force when running slot unknown" '! fw flash --slot 1 "$OWRT" 2>/dev/null'
 t "switch refuses" '! fw switch 2>/dev/null'
+
+echo "== explicit --slot in-place upgrade erases old header first and protects fallback slot"
+fresh; run_in $S1; fw flash "$VENDOR" 2>/dev/null; run_in $S0; fw flash "$OWRT" 2>/dev/null
+run_in $S1
+s0_hash_before=$(cksum "$R/dev/mtd1")
+s1_serial_before=$(json 'd["slots"][1]["serial"]')
+out=$(fw flash --slot 1 "$OWRT" 2>&1); rc=$?
+t "in-place flash --slot 1 succeeds when slot 0 fallback is intact" '[ $rc -eq 0 ]'
+t "in-place flash reports fallback verified and old header erased first" \
+	'echo "$out" | grep -q "fallback slot 0 verified intact" && echo "$out" | grep -q "erasing old header"'
+s0_hash_after=$(cksum "$R/dev/mtd1")
+s1_serial_after=$(json 'd["slots"][1]["serial"]')
+t "slot 0 (vendor) bytes completely untouched" '[ "$s0_hash_before" = "$s0_hash_after" ]'
+t "slot 1 serial incremented ($s1_serial_before -> $s1_serial_after)" '[ "$s1_serial_after" -gt "$s1_serial_before" ]'
+t "next boot remains slot 1" '[ "$(json "d[\"next\"]")" = 1 ]'
+
+echo "== in-place --slot refuses if fallback slot is empty or damaged (unless --force)"
+fresh; run_in $S0; fw flash "$OWRT" 2>/dev/null
+run_in $S1
+out=$(fw flash --slot 1 "$OWRT" 2>&1); rc=$?
+t "in-place flash refused when fallback slot 0 is empty" '[ $rc -ne 0 ] && echo "$out" | grep -q "refusing in-place"'
+out=$(fw flash --slot 1 --force "$OWRT" 2>&1); rc=$?
+t "in-place flash --force succeeds even when fallback slot 0 is empty" '[ $rc -eq 0 ]'
+
+fresh; run_in $S1; fw flash "$VENDOR" 2>/dev/null; run_in $S0; fw flash "$OWRT" 2>/dev/null
+printf '\x5a' | dd of="$R/dev/mtd1" bs=1 seek=100 conv=notrunc 2>/dev/null
+run_in $S1
+out=$(fw flash --slot 1 "$OWRT" 2>&1); rc=$?
+t "in-place flash refused when fallback slot 0 is damaged" '[ $rc -ne 0 ] && echo "$out" | grep -q "refusing in-place"'
+
+echo "== invalid --slot arguments are rejected"
+t "flash --slot 2 rejected" '! fw flash --slot 2 "$OWRT" 2>/dev/null'
+t "flash --slot without arg rejected" '! fw flash --slot 2>/dev/null'
 
 if [ -n "$KONLY" ]; then
 	echo "== sr1010-max single 16 MiB kernel slot (H_FS_SIZE=0)"

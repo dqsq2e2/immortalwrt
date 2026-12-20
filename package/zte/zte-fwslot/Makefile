@@ -2,7 +2,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=zte-fwslot
-PKG_RELEASE:=8
+PKG_RELEASE:=9
 PKG_FILE_DEPENDS:=$(CURDIR)/files $(CURDIR)/src
 PKG_LICENSE:=GPL-2.0-only
 
@@ -23,6 +23,7 @@ endef
 
 define Package/zte-fwslot/conffiles
 /etc/config/sr1010-netled
+/etc/config/zte_fwslot
 endef
 
 define Package/zte-sr1010-shared-overlay
@@ -56,6 +57,7 @@ define Package/zte-fwslot/install
 	$(INSTALL_DIR) $(1)/etc/config $(1)/etc/init.d $(1)/etc/uci-defaults $(1)/usr/sbin
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/zte-fwslot $(1)/usr/sbin/zte-fwslot
 	$(INSTALL_CONF) ./files/sr1010-netled.config $(1)/etc/config/sr1010-netled
+	$(INSTALL_CONF) ./files/zte_fwslot.config $(1)/etc/config/zte_fwslot
 	$(INSTALL_BIN) ./files/sr1010-netled.init $(1)/etc/init.d/sr1010-netled
 	$(INSTALL_BIN) ./files/99-sr1010-netled $(1)/etc/uci-defaults/99-sr1010-netled
 	$(INSTALL_BIN) ./files/sr1010-netled $(1)/usr/sbin/sr1010-netled
