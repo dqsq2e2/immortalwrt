@@ -1,7 +1,10 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\n"
 
-msgid "ZX279133 NPU"
+msgid "NPU Offload"
+msgstr ""
+
+msgid "NPU Hardware Acceleration"
 msgstr ""
 
 msgid "ZFP V4.0 hardware offload & QoS engine"
@@ -10,34 +13,13 @@ msgstr ""
 msgid "NPU hardware offload engine offline"
 msgstr ""
 
-msgid "HW Flows"
-msgstr ""
-
-msgid "ZCAM / DDR"
-msgstr ""
-
-msgid "Offload Throughput"
-msgstr ""
-
-msgid "NPU SQM"
-msgstr ""
-
-msgid "BTTL SEC"
-msgstr ""
-
-msgid "Accelerators"
-msgstr ""
-
-msgid "SoC Temp"
-msgstr ""
-
-msgid "Firmware Slot"
-msgstr ""
-
-msgid "ZX279133 NPU Hardware Acceleration"
+msgid "Offload Engine"
 msgstr ""
 
 msgid "ZFP V4.0 Active"
+msgstr ""
+
+msgid "ZFP V4.0 Standby"
 msgstr ""
 
 msgid "NPU Offline"
@@ -46,25 +28,34 @@ msgstr ""
 msgid "Flowtable HW"
 msgstr ""
 
-msgid "Slot"
+msgid "5×2.5G Switch"
 msgstr ""
 
-msgid "Hardware Offload Flows"
+msgid "HW Flows"
 msgstr ""
 
-msgid "NPU Offload Traffic"
+msgid "ZCAM / DDR"
 msgstr ""
 
-msgid "HW Counter"
-msgstr ""
-
-msgid "Flow Stat"
+msgid "Offload Rate"
 msgstr ""
 
 msgid "Cumulative"
 msgstr ""
 
 msgid "Active Flow Stats"
+msgstr ""
+
+msgid "NPU SQM"
+msgstr ""
+
+msgid "Smart SQM"
+msgstr ""
+
+msgid "Smart SQM Active"
+msgstr ""
+
+msgid "8Q Ready"
 msgstr ""
 
 msgid "NPU QoS / Smart SQM"
@@ -76,13 +67,10 @@ msgstr ""
 msgid "8Q Passthrough"
 msgstr ""
 
-msgid "Idle"
+msgid "Hardware Passthrough"
 msgstr ""
 
-msgid "ON"
-msgstr ""
-
-msgid "PASS"
+msgid "Hardware 8-queue DRR/SP ready"
 msgstr ""
 
 msgid "Shapers"
@@ -94,16 +82,19 @@ msgstr ""
 msgid "MAC Limits"
 msgstr ""
 
-msgid "Hardware 8-queue DRR/SP ready"
+msgid "Configure SQM"
+msgstr ""
+
+msgid "Hardware Queues"
+msgstr ""
+
+msgid "BTTL SEC"
 msgstr ""
 
 msgid "Hardware Crypto Engine"
 msgstr ""
 
 msgid "Software"
-msgstr ""
-
-msgid "SW"
 msgstr ""
 
 msgid "algs"
@@ -115,20 +106,5 @@ msgstr ""
 msgid "Sessions"
 msgstr ""
 
-msgid "SoC PVT & Frequency"
-msgstr ""
-
-msgid "Hot"
-msgstr ""
-
-msgid "Normal"
-msgstr ""
-
-msgid "NPU Smart SQM"
-msgstr ""
-
-msgid "ZTE Mesh AC"
-msgstr ""
-
-msgid "Firmware Slots"
+msgid "KAT Passed"
 msgstr ""

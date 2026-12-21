@@ -29,6 +29,15 @@ if [ -r /tmp/sysinfo/board_name ] && [ "$(cat /tmp/sysinfo/board_name 2>/dev/nul
 	uci -q set zte_mesh.global.arch_mode='zwrt_hybrid'
 	uci -q set zte_mesh.global.oem_direct_pair='1'
 	uci -q set zte_mesh.global.market_sign='8000'
+	_hn="$(uci -q get system.@system[0].hostname || echo OWRT)"
+	[ -n "$_hn" ] || _hn="OWRT"
+	_cur_ssid="$(uci -q get zte_mesh.global.ssid)"
+	if [ -z "$_cur_ssid" ] || [ "$_cur_ssid" = "ZWRT" ]; then
+		uci -q set zte_mesh.global.ssid="$_hn"
+		uci -q set zte_mesh.global.guest_ssid="${_hn}-Guest"
+		uci -q set zte_mesh.global.iot_ssid="${_hn}-IoT"
+		uci -q set zte_mesh.global.mesh_id="${_hn}-11S-BACKHAUL"
+	fi
 	[ -x /etc/init.d/zte-meshd ] && /etc/init.d/zte-meshd enable >/dev/null 2>&1 || true
 fi
 

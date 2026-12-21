@@ -9,6 +9,19 @@ let _ubus = null;
 let _wpad_caps_cache = null;
 let _wpad_caps_key = null;
 
+function default_mesh_ssid(uci_cur) {
+	let hn = '';
+	try {
+		const u = uci_cur || cursor();
+		u.load('system');
+		u.foreach('system', 'system', (s) => {
+			if (!hn && s.hostname)
+				hn = trim('' + s.hostname);
+		});
+	} catch (e) {}
+	return length(hn) ? hn : 'OWRT';
+}
+
 function uci_bool(v, def_val) {
 	if (v == null || v === '')
 		return def_val;
@@ -284,8 +297,8 @@ const methods = {
 				guest_remaining_sec: +(live?.guest_remaining_sec || 0),
 				controller_ip: live?.controller_ip || '',
 				local_node_id: live?.local_node_id || '',
-				ssid: g.ssid || 'ZWRT',
-				ssid_5g: g.ssid_5g || ((g.ssid || 'ZWRT') + (g.essid_suffix || '-5G')),
+				ssid: g.ssid || default_mesh_ssid(),
+				ssid_5g: g.ssid_5g || ((g.ssid || default_mesh_ssid()) + (g.essid_suffix || '-5G')),
 				ssid_5gh: g.ssid_5gh || '',
 				smart_connect: uci_bool(g.smart_connect, true),
 				essid_suffix: g.essid_suffix || '-5G',
@@ -293,7 +306,7 @@ const methods = {
 				wifi5_compat: uci_bool(g.wifi5_compat, false),
 				led_enabled: (live?.led_enabled != null) ? !!live.led_enabled : uci_bool(g.led_enabled, true),
 				iot_enabled: uci_bool(g.iot_enabled, false),
-				iot_ssid: g.iot_ssid || ((g.ssid || 'ZWRT') + '-IoT'),
+				iot_ssid: g.iot_ssid || ((g.ssid || default_mesh_ssid()) + '-IoT'),
 				encryption: g.encryption || 'sae-mixed',
 				encryption_5g: g.encryption_5g || g.encryption || 'sae-mixed',
 				encryption_5gh: g.encryption_5gh || g.encryption_5g || g.encryption || 'sae-mixed',
@@ -426,10 +439,10 @@ const methods = {
 				blind_plug_wan: uci_bool(g.blind_plug_wan, true),
 				oem_direct_pair: uci_bool(g.oem_direct_pair, true),
 				wps_gate_1905: uci_bool(g.wps_gate_1905, true),
-				ssid: g.ssid || 'ZWRT',
+				ssid: g.ssid || default_mesh_ssid(uci),
 				key: g.key || '',
 				encryption: g.encryption || 'sae-mixed',
-				ssid_5g: g.ssid_5g || ((g.ssid || 'ZWRT') + (g.essid_suffix || '-5G')),
+				ssid_5g: g.ssid_5g || ((g.ssid || default_mesh_ssid(uci)) + (g.essid_suffix || '-5G')),
 				key_5g: (g.key_5g != null) ? g.key_5g : (g.key || ''),
 				encryption_5g: g.encryption_5g || g.encryption || 'sae-mixed',
 				ssid_5gh: g.ssid_5gh || '',
@@ -442,11 +455,11 @@ const methods = {
 				wifi5_compat: uci_bool(g.wifi5_compat, false),
 				led_enabled: uci_bool(g.led_enabled, true),
 				iot_enabled: uci_bool(g.iot_enabled, false),
-				iot_ssid: g.iot_ssid || ((g.ssid || 'ZWRT') + '-IoT'),
+				iot_ssid: g.iot_ssid || ((g.ssid || default_mesh_ssid(uci)) + '-IoT'),
 				iot_key: g.iot_key || '',
 				beacon_interval: +(g.beacon_interval || 100),
 				guest_enabled: uci_bool(g.guest_enabled, false),
-				guest_ssid: g.guest_ssid || 'ZWRT-Guest',
+				guest_ssid: g.guest_ssid || (default_mesh_ssid(uci) + '-Guest'),
 				guest_key: g.guest_key || '',
 				guest_duration_hours: +(g.guest_duration_hours || 0),
 				ieee80211r: uci_bool(g.ieee80211r, true),
@@ -462,7 +475,7 @@ const methods = {
 				backhaul_mode: g.backhaul_mode || 'auto',
 				backhaul_band: g.backhaul_band || '5g',
 				backhaul_channel: g.backhaul_channel || '36',
-				mesh_id: g.mesh_id || 'ZWRT-11S-BACKHAUL',
+				mesh_id: g.mesh_id || (default_mesh_ssid(uci) + '-11S-BACKHAUL'),
 				mesh_key: g.mesh_key || '',
 				mesh_rssi_threshold: +(g.mesh_rssi_threshold || -78),
 				woe_offload: uci_bool(g.woe_offload, true),
@@ -536,7 +549,7 @@ const methods = {
 				}
 
 				guest_en = !!p.guest_enabled;
-				g_ssid = clean_text(p.guest_ssid || 'ZWRT-Guest', 0);
+				g_ssid = clean_text(p.guest_ssid || (default_mesh_ssid() + '-Guest'), 0);
 				g_key = '' + (p.guest_key ?? '');
 				g_dur = +(p.guest_duration_hours ?? 0);
 				if (g_dur < 0 || g_dur > 168)
@@ -857,7 +870,7 @@ const methods = {
 			if (length(mkey) > 0 && (length(mkey) < 8 || length(mkey) > 63))
 				return { ok: false, error: '802.11s 回程 SAE 密钥长度需为 8..63 个字符（留空则保持原密钥）' };
 
-			const mid = clean_text(p.mesh_id || 'ZWRT-11S-BACKHAUL', 32);
+			const mid = clean_text(p.mesh_id || (default_mesh_ssid() + '-11S-BACKHAUL'), 32);
 			if (length(mid) < 1)
 				return { ok: false, error: '802.11s Mesh ID 不能为空' };
 

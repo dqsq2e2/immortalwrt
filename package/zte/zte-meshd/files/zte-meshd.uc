@@ -224,7 +224,7 @@ const state = {
 	node_id: '',
 	br_mac: '',
 	wan_eth_ifname: '',
-	hostname: 'ZWRT',
+	hostname: 'OWRT',
 	model: 'ZTE Gateway',
 	fw_ver: '',
 	ip: '',
@@ -1795,7 +1795,7 @@ function load_config() {
 		blind_plug_wan: uci_bool(g.blind_plug_wan, true),
 		oem_direct_pair: uci_bool(g.oem_direct_pair, true),
 		wps_gate_1905: uci_bool(g.wps_gate_1905, true),
-		ssid: g.ssid || 'ZWRT',
+		ssid: g.ssid || (length(state.hostname || '') ? state.hostname : 'OWRT'),
 		key: g.key || '',
 		encryption: g.encryption || 'sae-mixed',
 		ssid_5g: g.ssid_5g || '',
@@ -1814,11 +1814,11 @@ function load_config() {
 		wifi5_compat: uci_bool(g.wifi5_compat, false),
 		led_enabled: uci_bool(g.led_enabled, true),
 		iot_enabled: uci_bool(g.iot_enabled, false),
-		iot_ssid: g.iot_ssid || ((g.ssid || 'ZWRT') + '-IoT'),
+		iot_ssid: g.iot_ssid || ((g.ssid || (length(state.hostname || '') ? state.hostname : 'OWRT')) + '-IoT'),
 		iot_key: g.iot_key || '',
 		beacon_interval: +(g.beacon_interval || 100),
 		guest_enabled: uci_bool(g.guest_enabled, false),
-		guest_ssid: g.guest_ssid || 'ZWRT-Guest',
+		guest_ssid: g.guest_ssid || ((length(state.hostname || '') ? state.hostname : 'OWRT') + '-Guest'),
 		guest_key: g.guest_key || '',
 		guest_duration_hours: +(g.guest_duration_hours || 0),
 		ieee80211r: uci_bool(g.ieee80211r, true),
@@ -1842,7 +1842,7 @@ function load_config() {
 		bsta_enc: g.bsta_enc || 'psk2',
 		primary_vid: +(g.primary_vid || 0),
 		guest_vid: +(g.guest_vid || 0),
-		mesh_id: g.mesh_id || 'ZWRT-11S-BACKHAUL',
+		mesh_id: g.mesh_id || ((length(state.hostname || '') ? state.hostname : 'OWRT') + '-11S-BACKHAUL'),
 		mesh_key: g.mesh_key || '',
 		mesh_rssi_threshold: +(g.mesh_rssi_threshold || -78),
 		woe_offload: uci_bool(g.woe_offload, true),
@@ -5755,9 +5755,9 @@ function bootstrap_local_controller(prefer_role, is_tentative_auto) {
 	if (!uci.get('zte_mesh', 'global'))
 		uci.set('zte_mesh', 'global', 'mesh');
 
-	const cur_ssid = uci.get('zte_mesh', 'global', 'ssid') || 'ZWRT';
+	const cur_ssid = uci.get('zte_mesh', 'global', 'ssid') || 'OWRT';
 	const cur_key = uci.get('zte_mesh', 'global', 'key') || '';
-	if (cur_ssid == 'ZWRT' && !length(cur_key) && uci.load('wireless')) {
+	if ((cur_ssid == 'OWRT' || cur_ssid == 'ZWRT') && !length(cur_key) && uci.load('wireless')) {
 		let best = null;
 		uci.foreach('wireless', 'wifi-iface', (s) => {
 			if (s.mode != 'ap' || s.disabled == '1' || s.zmesh_managed == '1' || s.isolate == '1')

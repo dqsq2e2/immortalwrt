@@ -8,7 +8,7 @@ var callNpuStatus = rpc.declare({
 	expect: { '': {} }
 });
 
-var CSS_ID = 'zte-npu-overview-css-v2';
+var CSS_ID = 'zte-npu-overview-css-v3';
 var prevRateSample = null;
 
 function ensureStyle() {
@@ -17,19 +17,31 @@ function ensureStyle() {
 	var st = document.createElement('style');
 	st.id = CSS_ID;
 	st.textContent = [
-		'.znpu-val { display:inline-flex; align-items:center; flex-wrap:wrap; gap:6px 10px; }',
+		'.znpu-ov { display:flex; flex-direction:column; gap:12px; padding:4px 0 2px; }',
+		'.znpu-ov-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 14px; padding-bottom:10px; border-bottom:1px solid var(--v-line, rgba(127,127,127,0.16)); }',
+		'.znpu-ov-brand { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }',
 		'.znpu-dot { width:8px; height:8px; border-radius:50%; display:inline-block; flex:none; }',
-		'.znpu-dot-ok { background:var(--v-ok, #0b7f6c); }',
-		'.znpu-dot-warn { background:var(--v-warn, #b45309); }',
-		'.znpu-dot-err { background:var(--v-err, #c42b2b); }',
+		'.znpu-dot-ok { background:var(--v-ok, #0b7f6c); box-shadow:0 0 0 3px var(--v-ok-soft, rgba(11,127,108,0.14)); }',
+		'.znpu-dot-warn { background:var(--v-warn, #b45309); box-shadow:0 0 0 3px var(--v-warn-soft, rgba(180,83,9,0.14)); }',
+		'.znpu-dot-err { background:var(--v-err, #c42b2b); box-shadow:0 0 0 3px var(--v-err-soft, rgba(196,43,43,0.14)); }',
 		'.znpu-dot-off { background:var(--v-text-3, #8a9099); }',
-		'.znpu-main { font-weight:600; color:var(--v-text, inherit); }',
-		'.znpu-mono { font-family:var(--v-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); font-variant-numeric:tabular-nums; }',
-		'.znpu-meta { font-size:90%; color:var(--v-text-2, #6b7280); }',
-		'.znpu-link { font-size:90%; font-weight:600; color:var(--v-accent-text, #2563eb); text-decoration:none; }',
+		'.znpu-ov-title { font-weight:700; font-size:13.5px; color:var(--v-text, inherit); }',
+		'.znpu-ov-chips { display:inline-flex; align-items:center; flex-wrap:wrap; gap:5px; }',
+		'.znpu-chip { display:inline-flex; align-items:center; padding:2px 7px; border-radius:999px; font-size:11.5px; font-weight:500; background:var(--v-surface-3, rgba(127,127,127,0.09)); border:1px solid var(--v-line, rgba(127,127,127,0.18)); color:var(--v-text-2, #6b7280); white-space:nowrap; }',
+		'.znpu-link { font-size:12.5px; font-weight:600; color:var(--v-accent-text, #2563eb); text-decoration:none; white-space:nowrap; }',
 		'.znpu-link:hover { text-decoration:underline; }',
-		'.znpu-qgrid { display:grid; grid-template-columns:repeat(auto-fit, minmax(115px, 1fr)); gap:6px; width:100%; }',
-		'.znpu-qcell { display:flex; justify-content:space-between; align-items:center; gap:6px; padding:4px 8px; border-radius:var(--v-r-sm, 6px); background:var(--v-surface-3, rgba(127,127,127,0.08)); border:1px solid var(--v-line, rgba(127,127,127,0.18)); font-size:85%; }',
+		'.znpu-kpi-grid { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px; }',
+		'@media (max-width: 1024px) { .znpu-kpi-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } }',
+		'@media (max-width: 540px) { .znpu-kpi-grid { grid-template-columns:1fr; } }',
+		'.znpu-kpi { display:flex; flex-direction:column; gap:5px; padding:11px 13px; border-radius:var(--v-r-md, 10px); background:var(--v-surface-3, rgba(127,127,127,0.06)); border:1px solid var(--v-line, rgba(127,127,127,0.16)); min-width:0; }',
+		'.znpu-kpi-lbl { font-size:11.5px; font-weight:500; color:var(--v-text-2, #6b7280); display:flex; align-items:center; justify-content:space-between; gap:6px; }',
+		'.znpu-kpi-val { font-size:15px; font-weight:700; color:var(--v-text, inherit); line-height:1.3; display:flex; align-items:center; gap:7px; flex-wrap:wrap; }',
+		'.znpu-kpi-sub { font-size:11.5px; color:var(--v-text-2, #6b7280); line-height:1.45; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }',
+		'.znpu-mono { font-family:var(--v-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); font-variant-numeric:tabular-nums; }',
+		'.znpu-qwrap { display:flex; flex-direction:column; gap:6px; padding-top:2px; }',
+		'.znpu-qhd { font-size:11.5px; font-weight:600; color:var(--v-text-2, #6b7280); }',
+		'.znpu-qgrid { display:grid; grid-template-columns:repeat(auto-fit, minmax(120px, 1fr)); gap:6px; width:100%; }',
+		'.znpu-qcell { display:flex; justify-content:space-between; align-items:center; gap:6px; padding:5px 9px; border-radius:var(--v-r-sm, 7px); background:var(--v-surface-3, rgba(127,127,127,0.06)); border:1px solid var(--v-line, rgba(127,127,127,0.16)); font-size:12px; }',
 		'.znpu-qk { color:var(--v-text-2, #6b7280); }',
 		'.znpu-qv { font-weight:600; color:var(--v-text, inherit); }'
 	].join('\n');
@@ -67,8 +79,8 @@ function dot(tone) {
 }
 
 var QUEUE_LABELS = [
-	'Q0 实时', 'Q1 游戏', 'Q2 视频', 'Q3 网页',
-	'Q4 默认', 'Q5 批量', 'Q6 下载', 'Q7 P2P'
+	'Q0 实时', 'Q1 游戏', 'Q2 通讯', 'Q3 网页',
+	'Q4 影音', 'Q5 缓冲', 'Q6 下载', 'Q7 P2P'
 ];
 
 return baseclass.extend({
@@ -112,7 +124,7 @@ return baseclass.extend({
 		var plcrAct = Number((telem.ok ? telem.plcr_active : sqm.cap_buckets) || 0);
 		var plcrMax = Number((telem.ok && telem.plcr_max ? telem.plcr_max : qos.plcr_buckets) || 0);
 
-		/* Row 1: Offload Engine */
+		/* Header strip: engine status + capability chips + SQM shortcut */
 		var engineFeats = [];
 		if (d.flowtable_hw)
 			engineFeats.push(_('Flowtable HW'));
@@ -129,81 +141,98 @@ return baseclass.extend({
 		var engineText = d.available
 			? (d.fnoffload ? _('ZFP V4.0 Active') : _('ZFP V4.0 Standby'))
 			: _('NPU Offline');
-		var engineCell = E('div', { 'class': 'znpu-val' }, [
-			dot(engineTone),
-			E('span', { 'class': 'znpu-main' }, engineText),
-			engineFeats.length ? E('span', { 'class': 'znpu-meta' }, engineFeats.join(' · ')) : ''
+
+		var head = E('div', { 'class': 'znpu-ov-head' }, [
+			E('div', { 'class': 'znpu-ov-brand' }, [
+				dot(engineTone),
+				E('span', { 'class': 'znpu-ov-title' }, engineText),
+				engineFeats.length
+					? E('div', { 'class': 'znpu-ov-chips' }, engineFeats.map(function(f) {
+						return E('span', { 'class': 'znpu-chip' }, f);
+					}))
+					: ''
+			]),
+			E('a', {
+				'class': 'znpu-link',
+				'href': L.url('admin', 'network', 'zte-sqm', 'overview')
+			}, _('Smart SQM') + ' →')
 		]);
 
-		/* Row 2: Hardware Flows */
-		var flowDetail = 'ZCAM ' + zcamFlows + ' · DDR ' + ddrFlows +
+		/* KPI 1: Hardware Flows */
+		var flowSub = 'ZCAM ' + zcamFlows + ' · DDR ' + ddrFlows +
 			' · ↑' + Number(flows.upstream || 0) + ' / ↓' + Number(flows.downstream || 0) +
 			(flows.policed ? (' · PLCR ' + flows.policed) : '');
-		var flowCell = E('div', { 'class': 'znpu-val' }, [
-			E('span', { 'class': 'znpu-main znpu-mono' }, String(totalFlows)),
-			E('span', { 'class': 'znpu-meta znpu-mono' }, flowDetail)
+		var kpiFlows = E('div', { 'class': 'znpu-kpi' }, [
+			E('div', { 'class': 'znpu-kpi-lbl' }, _('HW Flows')),
+			E('div', { 'class': 'znpu-kpi-val znpu-mono' }, String(totalFlows)),
+			E('div', { 'class': 'znpu-kpi-sub znpu-mono', 'title': flowSub }, flowSub)
 		]);
 
-		/* Row 3: Offload Throughput */
-		var rateMain = (ulRate !== null && dlRate !== null)
+		/* KPI 2: Offload Rate & Cumulative */
+		var rateVal = (ulRate !== null && dlRate !== null)
 			? ('↓ ' + fmtRateBps(dlRate) + ' · ↑ ' + fmtRateBps(ulRate))
 			: (telem.ok ? fmtBytes(telem.total_tx_bytes) : fmtBytes(flows.bytes));
 		var rateSub = telem.ok
-			? (_('Cumulative') + ': ↓ ' + fmtBytes(telem.dl_tx_bytes) + ' · ↑ ' + fmtBytes(telem.ul_tx_bytes))
-			: (_('Active Flow Stats') + ': ' + Number(flows.packets || 0) + ' pkts · ' + fmtBytes(flows.bytes));
-		var rateCell = E('div', { 'class': 'znpu-val' }, [
-			E('span', { 'class': 'znpu-main znpu-mono' }, rateMain),
-			E('span', { 'class': 'znpu-meta znpu-mono' }, rateSub)
+			? (_('Cumulative') + ' ↓ ' + fmtBytes(telem.dl_tx_bytes) + ' · ↑ ' + fmtBytes(telem.ul_tx_bytes))
+			: (_('Active Flow Stats') + ': ' + Number(flows.packets || 0) + ' pkts');
+		var kpiRate = E('div', { 'class': 'znpu-kpi' }, [
+			E('div', { 'class': 'znpu-kpi-lbl' }, _('Offload Rate')),
+			E('div', { 'class': 'znpu-kpi-val znpu-mono' }, rateVal),
+			E('div', { 'class': 'znpu-kpi-sub znpu-mono', 'title': rateSub }, rateSub)
 		]);
 
-		/* Row 4: NPU QoS / Smart SQM */
+		/* KPI 3: Smart SQM / QoS */
 		var sqmText = sqmActive
-			? _('Active (Smart SQM v5)')
+			? _('Smart SQM Active')
 			: (qos.queue_split ? _('8Q Passthrough') : _('Hardware Passthrough'));
-		var qosMeta = [];
+		var qosSubParts = [];
 		if (!sqmActive)
-			qosMeta.push(_('Hardware 8-queue DRR/SP ready'));
+			qosSubParts.push(_('8Q Ready'));
 		if (plcrMax > 0)
-			qosMeta.push('PLCR ' + plcrAct + '/' + plcrMax);
+			qosSubParts.push('PLCR ' + plcrAct + '/' + plcrMax);
 		if (sqmActive && qos.shaper_count)
-			qosMeta.push(_('Shapers') + ' ' + qos.shaper_count);
+			qosSubParts.push(_('Shapers') + ' ' + qos.shaper_count);
 		if (sqmActive && sqm.ok && sqm.flow_caps)
-			qosMeta.push(_('Caps') + ' ' + sqm.flow_caps);
+			qosSubParts.push(_('Caps') + ' ' + sqm.flow_caps);
 		if (clim.ok && clim.count)
-			qosMeta.push(_('MAC Limits') + ' ' + clim.count + '/' + clim.capacity);
-		var qosCell = E('div', { 'class': 'znpu-val' }, [
-			dot(sqmActive ? 'ok' : 'off'),
-			E('span', { 'class': 'znpu-main' }, sqmText),
-			qosMeta.length ? E('span', { 'class': 'znpu-meta znpu-mono' }, qosMeta.join(' · ')) : '',
-			E('a', { 'class': 'znpu-link', 'href': L.url('admin', 'network', 'zte-sqm') }, _('Configure SQM') + ' →')
+			qosSubParts.push(_('MAC Limits') + ' ' + clim.count + '/' + clim.capacity);
+		var qosSub = qosSubParts.join(' · ') || '—';
+		var kpiSqm = E('div', { 'class': 'znpu-kpi' }, [
+			E('div', { 'class': 'znpu-kpi-lbl' }, _('Smart SQM')),
+			E('div', { 'class': 'znpu-kpi-val' }, [
+				dot(sqmActive ? 'ok' : 'off'),
+				E('span', {}, sqmText)
+			]),
+			E('div', { 'class': 'znpu-kpi-sub znpu-mono', 'title': qosSub }, qosSub)
 		]);
 
-		/* Row 5 (conditional): Hardware Crypto */
+		/* KPI 4: BTTL Hardware Crypto */
 		var secMain = sec.ok
-			? ('BTTL SEC PD' + sec.queue_id + ' · ' + sec.alg_count + ' ' + _('algs'))
+			? ('BTTL SEC · ' + sec.alg_count + ' ' + _('algs'))
 			: (sec.devcrypto ? '/dev/crypto' : _('Software'));
-		var secMeta = [];
-		if (sec.ok) {
-			secMeta.push(_('Depth') + ' ' + sec.queue_depth);
-			secMeta.push(_('Sessions') + ' ' + sec.max_sessions);
-		}
+		var secSubParts = [];
 		if (sec.devcrypto)
-			secMeta.push('/dev/crypto');
+			secSubParts.push('/dev/crypto');
 		if (sec.ktls)
-			secMeta.push('kTLS');
+			secSubParts.push('kTLS');
 		if (sec.kat_passed)
-			secMeta.push(_('KAT Passed'));
-		var secCell = E('div', { 'class': 'znpu-val' }, [
-			dot(sec.ok || sec.devcrypto ? 'ok' : 'off'),
-			E('span', { 'class': 'znpu-main znpu-mono' }, secMain),
-			secMeta.length ? E('span', { 'class': 'znpu-meta znpu-mono' }, secMeta.join(' · ')) : ''
+			secSubParts.push(_('KAT Passed'));
+		var secSub = secSubParts.join(' · ') || '—';
+		var secTip = sec.ok
+			? ('PD' + sec.queue_id + ' · ' + _('Depth') + ' ' + sec.queue_depth + ' · ' + _('Sessions') + ' ' + sec.max_sessions + (secSub !== '—' ? (' · ' + secSub) : ''))
+			: secSub;
+		var kpiSec = E('div', { 'class': 'znpu-kpi' }, [
+			E('div', { 'class': 'znpu-kpi-lbl' }, _('Hardware Crypto Engine')),
+			E('div', { 'class': 'znpu-kpi-val znpu-mono' }, [
+				dot(sec.ok || sec.devcrypto ? 'ok' : 'off'),
+				E('span', {}, secMain)
+			]),
+			E('div', { 'class': 'znpu-kpi-sub znpu-mono', 'title': secTip }, secSub)
 		]);
 
-		var fields = [
-			_('Offload Engine'), engineCell,
-			_('HW Flows'), flowCell,
-			_('Offload Rate'), rateCell,
-			_('NPU QoS / Smart SQM'), qosCell
+		var blocks = [
+			head,
+			E('div', { 'class': 'znpu-kpi-grid' }, [ kpiFlows, kpiRate, kpiSqm, kpiSec ])
 		];
 
 		if (sqmActive && Array.isArray(telem.queues) && telem.queues.length >= 8) {
@@ -215,19 +244,12 @@ return baseclass.extend({
 					E('span', { 'class': 'znpu-qv' }, fmtBytes(q.bytes || 0))
 				]));
 			}
-			fields.push(_('Hardware Queues'), E('div', { 'class': 'znpu-qgrid' }, qCells));
-		}
-
-		fields.push(_('Hardware Crypto Engine'), secCell);
-
-		var table = E('table', { 'class': 'table' });
-		for (var idx = 0; idx < fields.length; idx += 2) {
-			table.appendChild(E('tr', { 'class': 'tr' }, [
-				E('td', { 'class': 'td left', 'width': '33%' }, [ fields[idx] ]),
-				E('td', { 'class': 'td left' }, [ fields[idx + 1] ])
+			blocks.push(E('div', { 'class': 'znpu-qwrap' }, [
+				E('div', { 'class': 'znpu-qhd' }, _('Hardware Queues')),
+				E('div', { 'class': 'znpu-qgrid' }, qCells)
 			]));
 		}
 
-		return table;
+		return E('div', { 'class': 'znpu-ov' }, blocks);
 	}
 });

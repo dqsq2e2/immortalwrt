@@ -51,6 +51,15 @@ msgstr "活跃流统计"
 msgid "NPU SQM"
 msgstr "智能 SQM"
 
+msgid "Smart SQM"
+msgstr "智能 SQM"
+
+msgid "Smart SQM Active"
+msgstr "智能 SQM 运行中"
+
+msgid "8Q Ready"
+msgstr "8 队列就绪"
+
 msgid "NPU QoS / Smart SQM"
 msgstr "NPU QoS / SQM"
 

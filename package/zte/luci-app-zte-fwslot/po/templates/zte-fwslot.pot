@@ -1,34 +1,19 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8"
 
-msgid "%s · %s"
+msgid "Alternate inactive slot"
 msgstr ""
 
-msgid "Alternate inactive slot (default A/B swap)"
-msgstr ""
-
-msgid "Auto-protect vendor slot (Recommended · upgrade ImmortalWRT slot in place)"
+msgid "Auto-protect vendor slot (Recommended)"
 msgstr ""
 
 msgid "Cancel"
 msgstr ""
 
-msgid "Cannot resolve upgrade target slot"
-msgstr ""
-
 msgid "Checking the firmware…"
 msgstr ""
 
-msgid "Choose which slot System → Backup / Flash Firmware writes to. By default, the vendor firmware slot is automatically protected and upgrades overwrite the ImmortalWRT slot in place."
-msgstr ""
-
 msgid "Confirm overwriting vendor firmware slot?"
-msgstr ""
-
-msgid "Current system"
-msgstr ""
-
-msgid "Empty"
 msgstr ""
 
 msgid "Failed to save upgrade target setting: %s"
@@ -43,40 +28,10 @@ msgstr ""
 msgid "Firmware upgrade target slot setting saved."
 msgstr ""
 
-msgid "Force flash %s"
-msgstr ""
-
 msgid "Grant access to the firmware slots of the ZTE SR1010"
 msgstr ""
 
-msgid "If you save this setting, the next firmware flash in System → Backup / Flash Firmware will write to slot %d and permanently overwrite the vendor firmware."
-msgstr ""
-
-msgid "In-place upgrade of running slot"
-msgstr ""
-
-msgid "Inactive slot target"
-msgstr ""
-
-msgid "Next time you flash an image in System → Backup / Flash Firmware, it will overwrite slot %d (%s · %s). That vendor firmware will be permanently replaced. To keep the stock system intact, choose \"Auto-protect vendor slot\" or slot %d instead."
-msgstr ""
-
-msgid "Next time you flash an image in System → Backup / Flash Firmware, it will upgrade slot %d (%s) in place. Before erasing, the fallback slot %d (%s) is CRC-verified and the old version header of slot %d is erased first so a power cut safely falls back to slot %d."
-msgstr ""
-
-msgid "Next time you flash an image in System → Backup / Flash Firmware, it will write to slot %d (%s). The currently running slot %d (%s) remains untouched."
-msgstr ""
-
-msgid "Next upgrade target"
-msgstr ""
-
-msgid "Next upgrade target (will overwrite stock!)"
-msgstr ""
-
 msgid "No firmware"
-msgstr ""
-
-msgid "Note: The currently installed zte-fwslot binary does not yet support --slot in-place flashing. Your preference is saved and will take effect after flashing a build containing the updated zte-fwslot binary (in-place upgrades are safely refused until then so the vendor slot is never overwritten by accident)."
 msgstr ""
 
 msgid "Protected"
@@ -85,16 +40,16 @@ msgstr ""
 msgid "Rebooting…"
 msgstr ""
 
-msgid "Recommended: cancel and keep \"Auto-protect vendor slot\" so the stock firmware stays preserved in slot %d."
-msgstr ""
-
 msgid "Running"
 msgstr ""
 
-msgid "Save anyway (allow overwriting vendor slot)"
+msgid "Save"
 msgstr ""
 
-msgid "Save target slot setting"
+msgid "Save anyway"
+msgstr ""
+
+msgid "Saving this will cause the next firmware flash to overwrite the vendor firmware in slot %d."
 msgstr ""
 
 msgid "Serial"
@@ -103,7 +58,7 @@ msgstr ""
 msgid "Slot"
 msgstr ""
 
-msgid "Slot %d (%s · %s)"
+msgid "Slot %d (%s)"
 msgstr ""
 
 msgid "Slot %d (Empty)"
@@ -133,7 +88,7 @@ msgstr ""
 msgid "System"
 msgstr ""
 
-msgid "Target Slot Policy"
+msgid "Target Slot"
 msgstr ""
 
 msgid "The firmware slots cannot be read: %s"
@@ -148,34 +103,31 @@ msgstr ""
 msgid "The router did not switch: %s"
 msgstr ""
 
-msgid "The router has two firmware slots. Each holds a complete system, for example this one and the vendor firmware. The router starts the slot that was installed or selected last. Switching erases nothing."
-msgstr ""
-
 msgid "The router is restarting into slot %d. This page does not reload by itself, because the other system may use a different address."
 msgstr ""
 
 msgid "The running slot is unknown, so switching is not available."
 msgstr ""
 
-msgid "The running slot is unknown. Flashing via Backup / Flash Firmware will fall back to default behavior."
-msgstr ""
-
 msgid "The web interface of that system may be at a different address."
 msgstr ""
 
-msgid "Unsaved change"
+msgid "Unsaved"
+msgstr ""
+
+msgid "Upgrade target"
+msgstr ""
+
+msgid "Upgrade target (overwrites stock)"
 msgstr ""
 
 msgid "Vendor firmware"
 msgstr ""
 
-msgid "Vendor slot protected (in-place upgrade)"
-msgstr ""
-
 msgid "Version"
 msgstr ""
 
-msgid "Warning: This target will overwrite the vendor firmware slot!"
+msgid "Warning: Next flash will overwrite stock vendor firmware in slot %d."
 msgstr ""
 
 msgid "no slot information"

@@ -1,13 +1,60 @@
 {
 	"admin/network/zte-sqm": {
-		"title": "ZTE SQM",
+		"title": "智能 SQM",
 		"order": 58,
 		"action": {
-			"type": "view",
-			"path": "network/zte-sqm"
+			"type": "firstchild"
 		},
 		"depends": {
 			"acl": [ "luci-app-zte-sqm" ]
+		}
+	},
+	"admin/network/zte-sqm/overview": {
+		"title": "流控总览",
+		"order": 10,
+		"action": {
+			"type": "view",
+			"path": "zte-sqm/overview"
+		}
+	},
+	"admin/network/zte-sqm/settings": {
+		"title": "流控设置",
+		"order": 20,
+		"action": {
+			"type": "view",
+			"path": "zte-sqm/settings"
+		}
+	},
+	"admin/network/zte-sqm/behavior": {
+		"title": "终端画像",
+		"order": 30,
+		"action": {
+			"type": "view",
+			"path": "zte-sqm/behavior"
+		}
+	},
+	"admin/network/zte-sqm/schedule": {
+		"title": "时段管控",
+		"order": 40,
+		"action": {
+			"type": "view",
+			"path": "zte-sqm/schedule"
+		}
+	},
+	"admin/network/zte-sqm/rules": {
+		"title": "规则中心",
+		"order": 50,
+		"action": {
+			"type": "view",
+			"path": "zte-sqm/rules"
+		}
+	},
+	"admin/network/zte-sqm/flows": {
+		"title": "硬件流表",
+		"order": 60,
+		"action": {
+			"type": "view",
+			"path": "zte-sqm/flows"
 		}
 	}
 }

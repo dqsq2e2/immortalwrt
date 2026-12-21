@@ -10,38 +10,23 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-msgid "%s · %s"
-msgstr "%s · %s"
+msgid "Alternate inactive slot"
+msgstr "交替刷写非活动槽"
 
-msgid "Alternate inactive slot (default A/B swap)"
-msgstr "交替刷写非活动槽（默认双槽轮换）"
-
-msgid "Auto-protect vendor slot (Recommended · upgrade ImmortalWRT slot in place)"
-msgstr "自动保护原厂槽位（推荐 · 原地更新 ImmortalWRT 槽位）"
+msgid "Auto-protect vendor slot (Recommended)"
+msgstr "自动保护原厂槽位（推荐）"
 
 msgid "Cancel"
 msgstr "取消"
 
-msgid "Cannot resolve upgrade target slot"
-msgstr "无法确定固件更新目标槽位"
-
 msgid "Checking the firmware…"
 msgstr "正在检查固件…"
 
-msgid "Choose which slot System → Backup / Flash Firmware writes to. By default, the vendor firmware slot is automatically protected and upgrades overwrite the ImmortalWRT slot in place."
-msgstr "控制通过「系统 → 备份与更新」刷写新固件时写入的目标槽位。默认自动保护原厂固件槽位，原地更新当前 ImmortalWRT 槽位，使原厂系统始终保持完好。"
-
 msgid "Confirm overwriting vendor firmware slot?"
-msgstr "确认允许覆盖原厂固件槽位？"
-
-msgid "Current system"
-msgstr "当前系统"
-
-msgid "Empty"
-msgstr "空"
+msgstr "确认覆盖原厂固件槽位？"
 
 msgid "Failed to save upgrade target setting: %s"
-msgstr "保存固件更新目标槽位设置失败：%s"
+msgstr "保存更新目标槽位失败：%s"
 
 msgid "Firmware Slots"
 msgstr "固件槽位"
@@ -50,43 +35,13 @@ msgid "Firmware Upgrade Target Slot"
 msgstr "固件更新目标槽位"
 
 msgid "Firmware upgrade target slot setting saved."
-msgstr "固件更新目标槽位设置已保存。"
-
-msgid "Force flash %s"
-msgstr "指定刷入 %s"
+msgstr "固件更新目标槽位已保存。"
 
 msgid "Grant access to the firmware slots of the ZTE SR1010"
 msgstr "允许访问中兴 SR1010 的固件槽位"
 
-msgid "If you save this setting, the next firmware flash in System → Backup / Flash Firmware will write to slot %d and permanently overwrite the vendor firmware."
-msgstr "如果保存此设置，下次通过「系统 → 备份与更新」刷写固件将会写入槽位 %d，并永久覆盖其中的原厂固件。"
-
-msgid "In-place upgrade of running slot"
-msgstr "原地更新当前运行槽位"
-
-msgid "Inactive slot target"
-msgstr "刷入非活动槽位"
-
-msgid "Next time you flash an image in System → Backup / Flash Firmware, it will overwrite slot %d (%s · %s). That vendor firmware will be permanently replaced. To keep the stock system intact, choose \"Auto-protect vendor slot\" or slot %d instead."
-msgstr "下次通过「系统 → 备份与更新」刷写固件将会覆盖槽位 %d（%s · %s），原厂系统会被永久替换且不可逆。如希望始终保留原厂固件，请选择「自动保护原厂槽位」或槽位 %d。"
-
-msgid "Next time you flash an image in System → Backup / Flash Firmware, it will upgrade slot %d (%s) in place. Before erasing, the fallback slot %d (%s) is CRC-verified and the old version header of slot %d is erased first so a power cut safely falls back to slot %d."
-msgstr "下次通过「系统 → 备份与更新」刷写固件将原地更新槽位 %d（%s）。刷写前会先完整校验槽位 %d（%s）完好，并优先擦除槽位 %d 的旧版本头，中途断电将自动回退启动槽位 %d。"
-
-msgid "Next time you flash an image in System → Backup / Flash Firmware, it will write to slot %d (%s). The currently running slot %d (%s) remains untouched."
-msgstr "下次通过「系统 → 备份与更新」刷写固件将写入非活动槽位 %d（%s），当前运行的槽位 %d（%s）保持不变。"
-
-msgid "Next upgrade target"
-msgstr "下次更新目标"
-
-msgid "Next upgrade target (will overwrite stock!)"
-msgstr "下次更新目标（将覆盖原厂！）"
-
 msgid "No firmware"
 msgstr "无固件"
-
-msgid "Note: The currently installed zte-fwslot binary does not yet support --slot in-place flashing. Your preference is saved and will take effect after flashing a build containing the updated zte-fwslot binary (in-place upgrades are safely refused until then so the vendor slot is never overwritten by accident)."
-msgstr "提示：当前固件内建的 zte-fwslot 程序尚不支持 --slot 原地刷写参数。设置已保存，刷入包含新版 zte-fwslot 的固件后将自动生效（在此之前命中原地更新时会自动安全拦截，不会误覆盖原厂槽位）。"
 
 msgid "Protected"
 msgstr "原厂受保护"
@@ -94,17 +49,17 @@ msgstr "原厂受保护"
 msgid "Rebooting…"
 msgstr "正在重启…"
 
-msgid "Recommended: cancel and keep \"Auto-protect vendor slot\" so the stock firmware stays preserved in slot %d."
-msgstr "建议取消并保持「自动保护原厂槽位」，确保槽位 %d 中的原厂固件始终完整保留。"
-
 msgid "Running"
 msgstr "运行中"
 
-msgid "Save anyway (allow overwriting vendor slot)"
-msgstr "仍要保存（允许覆盖原厂槽位）"
+msgid "Save"
+msgstr "保存"
 
-msgid "Save target slot setting"
-msgstr "保存目标槽位设置"
+msgid "Save anyway"
+msgstr "仍要保存"
+
+msgid "Saving this will cause the next firmware flash to overwrite the vendor firmware in slot %d."
+msgstr "保存后，下次刷写固件将会覆盖槽位 %d 的原厂固件。"
 
 msgid "Serial"
 msgstr "序列号"
@@ -112,17 +67,17 @@ msgstr "序列号"
 msgid "Slot"
 msgstr "槽位"
 
-msgid "Slot %d (%s · %s)"
-msgstr "槽位 %d（%s · %s）"
+msgid "Slot %d (%s)"
+msgstr "槽位 %d（%s）"
 
 msgid "Slot %d (Empty)"
 msgstr "槽位 %d（空）"
 
 msgid "Slot %d currently holds the stock vendor firmware (%s)."
-msgstr "槽位 %d 当前存放的是原厂固件（%s）。"
+msgstr "槽位 %d 当前存放原厂固件（%s）。"
 
 msgid "Slot Status & Switching"
-msgstr "当前槽位状态与系统切换"
+msgstr "槽位状态与系统切换"
 
 msgid "Starts next"
 msgstr "下次启动"
@@ -142,8 +97,8 @@ msgstr "切换到槽位 %d（%s）并重启"
 msgid "System"
 msgstr "系统"
 
-msgid "Target Slot Policy"
-msgstr "更新目标槽位"
+msgid "Target Slot"
+msgstr "目标槽位"
 
 msgid "The firmware slots cannot be read: %s"
 msgstr "无法读取固件槽位：%s"
@@ -157,35 +112,32 @@ msgstr "路由器会先检查槽位 %d（%s）中的固件，确认完好后重�
 msgid "The router did not switch: %s"
 msgstr "路由器没有切换：%s"
 
-msgid "The router has two firmware slots. Each holds a complete system, for example this one and the vendor firmware. The router starts the slot that was installed or selected last. Switching erases nothing."
-msgstr "路由器有两个固件槽位，每个槽位存放一个完整的系统，例如当前系统和原厂固件。路由器启动最近安装或最近选择的那个槽位。切换不会擦除任何内容。"
-
 msgid "The router is restarting into slot %d. This page does not reload by itself, because the other system may use a different address."
 msgstr "路由器正在重启进入槽位 %d。由于另一个系统可能使用不同的地址，本页面不会自动刷新。"
 
 msgid "The running slot is unknown, so switching is not available."
 msgstr "无法确定当前运行的槽位，因此不能切换。"
 
-msgid "The running slot is unknown. Flashing via Backup / Flash Firmware will fall back to default behavior."
-msgstr "当前运行槽位未知，通过「备份与更新」刷写时将回退为默认行为。"
-
 msgid "The web interface of that system may be at a different address."
 msgstr "该系统的网页界面可能使用不同的地址。"
 
-msgid "Unsaved change"
-msgstr "未保存更改"
+msgid "Unsaved"
+msgstr "未保存"
+
+msgid "Upgrade target"
+msgstr "更新目标"
+
+msgid "Upgrade target (overwrites stock)"
+msgstr "更新目标（将覆盖原厂）"
 
 msgid "Vendor firmware"
 msgstr "原厂固件"
 
-msgid "Vendor slot protected (in-place upgrade)"
-msgstr "原厂槽位已受保护（原地更新）"
-
 msgid "Version"
 msgstr "版本"
 
-msgid "Warning: This target will overwrite the vendor firmware slot!"
-msgstr "警告：此设置将覆盖原厂固件槽位！"
+msgid "Warning: Next flash will overwrite stock vendor firmware in slot %d."
+msgstr "注意：下次更新将覆盖槽位 %d 原厂固件。"
 
 msgid "no slot information"
 msgstr "没有槽位信息"

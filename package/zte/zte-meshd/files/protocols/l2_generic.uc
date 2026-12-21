@@ -20,7 +20,7 @@ function is_safe_ifname(ifn) {
 /* Non-reversible 32-bit FNV-1a digest (8 hex chars) to detect Wi-Fi template changes without storing secrets */
 function calc_wifi_cfg_hash(cfg) {
 	const sfx = cfg?.essid_suffix || '-5G';
-	const ssid_2g = '' + (cfg?.ssid || 'ZWRT');
+	const ssid_2g = '' + (cfg?.ssid || 'OWRT');
 	const key_2g = (cfg?.encryption == 'none') ? '' : ('' + (cfg?.key || ''));
 	const enc_2g = '' + (cfg?.encryption || 'sae-mixed');
 	const ssid_5g = cfg?.smart_connect ? ssid_2g :

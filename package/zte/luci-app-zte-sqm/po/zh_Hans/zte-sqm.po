@@ -770,10 +770,10 @@ msgid "Whole LAN Device (Hardware MAC Policer 0x414/0x814)"
 msgstr "整台内网设备（硬件 MAC 令牌桶 0x414/0x814）"
 
 msgid "ZTE SQM"
-msgstr "ZTE 智能 SQM"
+msgstr "智能 SQM"
 
 msgid "ZTE Smart Hardware SQM"
-msgstr "ZTE 智能硬件 SQM"
+msgstr "智能 SQM 硬件流控"
 
 msgid "pon (Optical PON WAN)"
 msgstr "pon（光纤 PON WAN）"

@@ -76,7 +76,7 @@ return view.extend({
 		var ssidLabel = E('label', {}, (cfg.smart_connect !== false) ? '主 Wi-Fi 名称 (SSID)' : '2.4G Wi-Fi 名称 (SSID)');
 		var keyLabel = E('label', {}, (cfg.smart_connect !== false) ? '主 Wi-Fi 密码' : '2.4G Wi-Fi 密码');
 		var encLabel = E('label', {}, (cfg.smart_connect !== false) ? '安全加密方式' : '2.4G 安全加密方式');
-		var ssidInput = E('input', { 'class': 'zmesh-input', 'type': 'text', 'maxlength': '32', 'value': cfg.ssid || 'ZWRT' });
+		var ssidInput = E('input', { 'class': 'zmesh-input', 'type': 'text', 'maxlength': '32', 'value': cfg.ssid || 'OWRT' });
 		var keyInput = E('input', { 'class': 'zmesh-input', 'type': 'password', 'value': cfg.key || '', 'placeholder': '8~63 位无线密码（开放模式可留空）' });
 		var showPwd = E('input', { 'type': 'checkbox', 'change': function() { keyInput.type = this.checked ? 'text' : 'password'; } });
 		var encSel = E('select', { 'class': 'zmesh-select' }, [
@@ -86,7 +86,7 @@ return view.extend({
 			E('option', { 'value': 'none', 'selected': cfg.encryption === 'none' ? 'selected' : null }, '开放不加密 (Open)')
 		]);
 
-		var default5gSsid = cfg.ssid_5g || ((cfg.ssid || 'ZWRT') + (cfg.essid_suffix || '-5G')).slice(0, 32);
+		var default5gSsid = cfg.ssid_5g || ((cfg.ssid || 'OWRT') + (cfg.essid_suffix || '-5G')).slice(0, 32);
 		var default5gKey = (cfg.key_5g !== undefined && cfg.key_5g !== null) ? cfg.key_5g : (cfg.key || '');
 		var default5gEnc = cfg.encryption_5g || cfg.encryption || 'sae-mixed';
 		var ssid5gInput = E('input', { 'class': 'zmesh-input', 'type': 'text', 'maxlength': '32', 'value': default5gSsid, 'placeholder': '自定义 5G Wi-Fi 名称 (1~32 字节)' });
@@ -153,7 +153,7 @@ return view.extend({
 				var cur5g = ssid5gInput.value.trim();
 				var sfx = cfg.essid_suffix || '-5G';
 				if (!cur5g || (cur2g && cur5g === cur2g))
-					ssid5gInput.value = ((cur2g || 'ZWRT') + sfx).slice(0, 32);
+					ssid5gInput.value = ((cur2g || 'OWRT') + sfx).slice(0, 32);
 				if (!key5gInput.value && keyInput.value)
 					key5gInput.value = keyInput.value;
 				if (!key5ghInput.value && key5gInput.value)
@@ -168,7 +168,7 @@ return view.extend({
 		var wifi5CompatChk = E('input', { 'type': 'checkbox', 'class': 'zmesh-switch-input', 'checked': cfg.wifi5_compat ? 'checked' : null });
 
 		var iotEn = E('input', { 'type': 'checkbox', 'class': 'zmesh-switch-input', 'checked': cfg.iot_enabled ? 'checked' : null });
-		var iotSsid = E('input', { 'class': 'zmesh-input', 'type': 'text', 'maxlength': '32', 'value': cfg.iot_ssid || ((cfg.ssid || 'ZWRT') + '-IoT').slice(0, 32) });
+		var iotSsid = E('input', { 'class': 'zmesh-input', 'type': 'text', 'maxlength': '32', 'value': cfg.iot_ssid || ((cfg.ssid || 'OWRT') + '-IoT').slice(0, 32) });
 		var iotKey = E('input', { 'class': 'zmesh-input', 'type': 'password', 'value': cfg.iot_key || '', 'placeholder': '8~63 位 WPA2-PSK 密码（留空为开放网络）' });
 		var iotBox = E('div', { 'style': 'display:' + (cfg.iot_enabled ? 'flex' : 'none') + ';flex-direction:column;gap:12px;' }, [
 			E('div', { 'class': 'zmesh-row' }, [ E('label', {}, '2.4G IoT 专网名称 (SSID)'), iotSsid ]),
@@ -179,7 +179,7 @@ return view.extend({
 		});
 
 		var guestEn = E('input', { 'type': 'checkbox', 'class': 'zmesh-switch-input', 'checked': cfg.guest_enabled ? 'checked' : null });
-		var guestSsid = E('input', { 'class': 'zmesh-input', 'type': 'text', 'value': cfg.guest_ssid || 'ZWRT-Guest' });
+		var guestSsid = E('input', { 'class': 'zmesh-input', 'type': 'text', 'value': cfg.guest_ssid || 'OWRT-Guest' });
 		var guestKey = E('input', { 'class': 'zmesh-input', 'type': 'password', 'value': cfg.guest_key || '', 'placeholder': '留空为开放访客网络，或填 8~63 位密码' });
 		var guestDurSel = E('select', { 'class': 'zmesh-select' }, [
 			E('option', { 'value': '0', 'selected': Number(cfg.guest_duration_hours || 0) === 0 ? 'selected' : null }, '长期开启（不自动关闭）'),
@@ -230,7 +230,7 @@ return view.extend({
 				extraBssState.push({
 					enabled: true,
 					band: '2g',
-					ssid: (ssidInput.value || cfg.ssid || 'ZWRT') + '-IoT',
+					ssid: (ssidInput.value || cfg.ssid || 'OWRT') + '-IoT',
 					key: keyInput.value || cfg.key || '',
 					encryption: 'psk2',
 					hidden: false,

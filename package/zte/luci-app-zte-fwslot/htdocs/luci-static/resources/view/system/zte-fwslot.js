@@ -68,18 +68,17 @@ function resolveUpgradeTarget(mode, info) {
 	};
 }
 
-function slotLabel(slot) {
+function slotShortLabel(slot) {
 	if (!slot || !slot.valid)
 		return _('Slot %d (Empty)').format(slot ? slot.slot : 0);
 
-	return _('Slot %d (%s · %s)').format(slot.slot, systemName(slot.version), slot.version);
+	return _('Slot %d (%s)').format(slot.slot, systemName(slot.version));
 }
 
 function makeBadge(text, tone) {
 	var styles = {
 		green: 'background:rgba(34,197,94,0.14);color:#15803d;border:1px solid rgba(34,197,94,0.32);',
 		blue: 'background:rgba(59,130,246,0.13);color:#1d4ed8;border:1px solid rgba(59,130,246,0.30);',
-		amber: 'background:rgba(245,158,11,0.16);color:#b45309;border:1px solid rgba(245,158,11,0.38);',
 		red: 'background:rgba(239,68,68,0.14);color:#b91c1c;border:1px solid rgba(239,68,68,0.35);',
 		muted: 'background:rgba(148,163,184,0.16);color:inherit;border:1px solid rgba(148,163,184,0.32);'
 	};
@@ -138,74 +137,6 @@ return view.extend({
 		});
 	},
 
-	buildPreviewBox: function(plan, info) {
-		if (plan.target < 0) {
-			return E('div', { 'class': 'alert-message warning', 'style': 'margin:12px 0 0 0;' }, [
-				E('strong', _('Cannot resolve upgrade target slot')),
-				E('div', { 'style': 'margin-top:4px;' },
-					_('The running slot is unknown. Flashing via Backup / Flash Firmware will fall back to default behavior.'))
-			]);
-		}
-
-		if (plan.overwritesVendor) {
-			var immSlot = (info.running === 0 || info.running === 1) ? info.running : (plan.target ^ 1);
-			return E('div', {
-				'class': 'alert-message warning zte-fwslot-alert-danger',
-				'style': 'margin:12px 0 0 0;border-left:4px solid #dc2626;background:rgba(239,68,68,0.09);padding:12px 14px;border-radius:8px;'
-			}, [
-				E('div', { 'style': 'font-weight:600;color:#dc2626;margin-bottom:4px;' },
-					_('Warning: This target will overwrite the vendor firmware slot!')),
-				E('div', { 'style': 'line-height:1.6;' },
-					_('Next time you flash an image in System → Backup / Flash Firmware, it will overwrite slot %d (%s · %s). That vendor firmware will be permanently replaced. To keep the stock system intact, choose "Auto-protect vendor slot" or slot %d instead.')
-						.format(plan.target, systemName(plan.targetSlot.version), plan.targetSlot.version, immSlot))
-			]);
-		}
-
-		if (plan.inPlace) {
-			var altName = (plan.altSlot && plan.altSlot.valid)
-				? _('%s · %s').format(systemName(plan.altSlot.version), plan.altSlot.version)
-				: _('Empty');
-			return E('div', {
-				'class': 'alert-message notice zte-fwslot-alert-safe',
-				'style': 'margin:12px 0 0 0;border-left:4px solid #16a34a;background:rgba(34,197,94,0.09);padding:12px 14px;border-radius:8px;'
-			}, [
-				E('div', { 'style': 'font-weight:600;color:#15803d;margin-bottom:4px;' },
-					plan.protectsVendor
-						? _('Vendor slot protected (in-place upgrade)')
-						: _('In-place upgrade of running slot')),
-				E('div', { 'style': 'line-height:1.6;' },
-					_('Next time you flash an image in System → Backup / Flash Firmware, it will upgrade slot %d (%s) in place. Before erasing, the fallback slot %d (%s) is CRC-verified and the old version header of slot %d is erased first so a power cut safely falls back to slot %d.')
-						.format(
-							plan.target,
-							plan.targetSlot && plan.targetSlot.valid ? systemName(plan.targetSlot.version) : _('Current system'),
-							plan.target ^ 1,
-							altName,
-							plan.target,
-							plan.target ^ 1
-						))
-			]);
-		}
-
-		var curSlot = (info.running === 0 || info.running === 1)
-			? (info.slots || []).filter(function(s) { return s.slot === info.running; })[0]
-			: null;
-		return E('div', {
-			'class': 'alert-message notice zte-fwslot-alert-info',
-			'style': 'margin:12px 0 0 0;border-left:4px solid #2563eb;background:rgba(59,130,246,0.08);padding:12px 14px;border-radius:8px;'
-		}, [
-			E('div', { 'style': 'font-weight:600;color:#1d4ed8;margin-bottom:4px;' },
-				_('Inactive slot target')),
-			E('div', { 'style': 'line-height:1.6;' },
-				_('Next time you flash an image in System → Backup / Flash Firmware, it will write to slot %d (%s). The currently running slot %d (%s) remains untouched.')
-					.format(
-						plan.target,
-						plan.targetSlot && plan.targetSlot.valid ? systemName(plan.targetSlot.version) : _('Empty'),
-						info.running,
-						curSlot && curSlot.valid ? systemName(curSlot.version) : _('Current system')
-					))
-		]);
-	},
-
 	handleSaveTarget: function(selectEl, info, refreshFn) {
 		var mode = selectEl.value;
 		var plan = resolveUpgradeTarget(mode, info);
@@ -215,9 +146,7 @@ return view.extend({
 				E('p', { 'class': 'zte-fwslot-danger-text', 'style': 'font-weight:600;' },
 					_('Slot %d currently holds the stock vendor firmware (%s).')
 						.format(plan.target, plan.targetSlot.version)),
-				E('p', _('If you save this setting, the next firmware flash in System → Backup / Flash Firmware will write to slot %d and permanently overwrite the vendor firmware.')
-					.format(plan.target)),
-				E('p', _('Recommended: cancel and keep "Auto-protect vendor slot" so the stock firmware stays preserved in slot %d.')
+				E('p', _('Saving this will cause the next firmware flash to overwrite the vendor firmware in slot %d.')
 					.format(plan.target)),
 				E('div', { 'class': 'button-row' }, [
 					E('button', {
@@ -229,7 +158,7 @@ return view.extend({
 						'type': 'button',
 						'class': 'btn cbi-button cbi-button-negative important',
 						'click': ui.createHandlerFn(this, 'doSaveTarget', mode, info, refreshFn)
-					}, _('Save anyway (allow overwriting vendor slot)'))
+					}, _('Save anyway'))
 				])
 			], 'cbi-modal');
 			return;
@@ -248,7 +177,7 @@ return view.extend({
 			info.upgrade_target = res.upgrade_target || mode;
 			if (typeof refreshFn === 'function')
 				refreshFn();
-			ui.addNotification(null, E('p', _('Firmware upgrade target slot setting saved.')), 'info');
+			ui.addTimeLimitedNotification(null, E('p', _('Firmware upgrade target slot setting saved.')), 3000, 'notice');
 		}).catch(function(err) {
 			ui.addNotification(null, E('p', _('Failed to save upgrade target setting: %s').format((err && err.message) || err)), 'danger');
 		});
@@ -270,7 +199,7 @@ return view.extend({
 
 		if (savedPlan.target === s.slot) {
 			badges.push(makeBadge(
-				savedPlan.overwritesVendor ? _('Next upgrade target (will overwrite stock!)') : _('Next upgrade target'),
+				savedPlan.overwritesVendor ? _('Upgrade target (overwrites stock)') : _('Upgrade target'),
 				savedPlan.overwritesVendor ? 'red' : 'blue'
 			));
 		}
@@ -330,34 +259,37 @@ return view.extend({
 		var selectEl = E('select', {
 			'class': 'cbi-input-select',
 			'id': 'zte-fwslot-upgrade-target',
-			'style': 'min-width:300px;max-width:100%;'
+			'style': 'min-width:240px;max-width:100%;'
 		}, [
-			E('option', { 'value': 'protect_vendor' },
-				_('Auto-protect vendor slot (Recommended · upgrade ImmortalWRT slot in place)')),
-			E('option', { 'value': 'inactive' },
-				_('Alternate inactive slot (default A/B swap)')),
-			E('option', { 'value': 'slot0' },
-				_('Force flash %s').format(slotLabel(slot0Obj))),
-			E('option', { 'value': 'slot1' },
-				_('Force flash %s').format(slotLabel(slot1Obj)))
+			E('option', { 'value': 'protect_vendor' }, _('Auto-protect vendor slot (Recommended)')),
+			E('option', { 'value': 'inactive' }, _('Alternate inactive slot')),
+			E('option', { 'value': 'slot0' }, slotShortLabel(slot0Obj)),
+			E('option', { 'value': 'slot1' }, slotShortLabel(slot1Obj))
 		]);
 		selectEl.value = savedMode;
 
-		var previewHost = E('div', { 'id': 'zte-fwslot-upgrade-preview' }, [
-			this.buildPreviewBox(savedPlan, info)
-		]);
+		var warnLine = E('div', {
+			'class': 'zte-fwslot-danger-text',
+			'style': 'display:none;margin-top:6px;font-size:12.5px;font-weight:500;'
+		});
 
 		var unsavedBadge = E('span', {
 			'class': 'zte-fwslot-unsaved',
-			'style': 'display:none;margin-left:8px;font-size:12px;font-weight:500;'
-		}, _('Unsaved change'));
+			'style': 'display:none;font-size:12px;font-weight:500;'
+		}, _('Unsaved'));
 
-		var updatePreview = function() {
+		var updateHint = function() {
 			var curPlan = resolveUpgradeTarget(selectEl.value, info);
-			previewHost.innerHTML = '';
-			previewHost.appendChild(self.buildPreviewBox(curPlan, info));
+			if (curPlan.overwritesVendor) {
+				warnLine.textContent = _('Warning: Next flash will overwrite stock vendor firmware in slot %d.').format(curPlan.target);
+				warnLine.style.display = '';
+			} else {
+				warnLine.textContent = '';
+				warnLine.style.display = 'none';
+			}
 			unsavedBadge.style.display = (selectEl.value !== (info.upgrade_target || 'protect_vendor')) ? 'inline' : 'none';
 		};
+		updateHint();
 
 		var refreshSavedState = function() {
 			var newPlan = resolveUpgradeTarget(info.upgrade_target || 'protect_vendor', info);
@@ -370,28 +302,18 @@ return view.extend({
 					td.appendChild(el);
 				});
 			});
-			updatePreview();
+			updateHint();
 		};
 
-		selectEl.addEventListener('change', updatePreview);
-
-		var compatHint = (info.supports_slot_flash === false)
-			? E('div', {
-				'class': 'alert-message notice',
-				'style': 'margin-top:12px;font-size:12.5px;opacity:0.9;'
-			}, _('Note: The currently installed zte-fwslot binary does not yet support --slot in-place flashing. Your preference is saved and will take effect after flashing a build containing the updated zte-fwslot binary (in-place upgrades are safely refused until then so the vendor slot is never overwritten by accident).'))
-			: E('span');
+		selectEl.addEventListener('change', updateHint);
 
 		var styleEl = E('style', {},
 			'.zte-fwslot-danger-text{color:#dc2626;}' +
 			'.zte-fwslot-unsaved{color:#b45309;}' +
+			'.zte-fwslot-target-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;}' +
 			'html[data-darkmode="true"] .zte-fwslot-badge-green,[data-theme="dark"] .zte-fwslot-badge-green{color:#4ade80 !important;}' +
 			'html[data-darkmode="true"] .zte-fwslot-badge-blue,[data-theme="dark"] .zte-fwslot-badge-blue{color:#60a5fa !important;}' +
-			'html[data-darkmode="true"] .zte-fwslot-badge-amber,[data-theme="dark"] .zte-fwslot-badge-amber{color:#fbbf24 !important;}' +
 			'html[data-darkmode="true"] .zte-fwslot-badge-red,[data-theme="dark"] .zte-fwslot-badge-red{color:#f87171 !important;}' +
-			'html[data-darkmode="true"] .zte-fwslot-alert-safe > div:first-child,[data-theme="dark"] .zte-fwslot-alert-safe > div:first-child{color:#4ade80 !important;}' +
-			'html[data-darkmode="true"] .zte-fwslot-alert-info > div:first-child,[data-theme="dark"] .zte-fwslot-alert-info > div:first-child{color:#60a5fa !important;}' +
-			'html[data-darkmode="true"] .zte-fwslot-alert-danger > div:first-child,[data-theme="dark"] .zte-fwslot-alert-danger > div:first-child{color:#f87171 !important;}' +
 			'html[data-darkmode="true"] .zte-fwslot-danger-text,[data-theme="dark"] .zte-fwslot-danger-text{color:#f87171 !important;}' +
 			'html[data-darkmode="true"] .zte-fwslot-unsaved,[data-theme="dark"] .zte-fwslot-unsaved{color:#fbbf24 !important;}'
 		);
@@ -399,8 +321,6 @@ return view.extend({
 		return E('div', { 'class': 'cbi-map' }, [
 			styleEl,
 			E('h2', _('Firmware Slots')),
-			E('div', { 'class': 'cbi-map-descr' },
-				_('The router has two firmware slots. Each holds a complete system, for example this one and the vendor firmware. The router starts the slot that was installed or selected last. Switching erases nothing.')),
 			E('div', { 'class': 'cbi-section' }, [
 				E('h3', _('Slot Status & Switching')),
 				E('table', { 'class': 'table' }, [
@@ -416,23 +336,20 @@ return view.extend({
 			]),
 			E('div', { 'class': 'cbi-section' }, [
 				E('h3', _('Firmware Upgrade Target Slot')),
-				E('div', { 'class': 'cbi-section-descr', 'style': 'margin-bottom:12px;' },
-					_('Choose which slot System → Backup / Flash Firmware writes to. By default, the vendor firmware slot is automatically protected and upgrades overwrite the ImmortalWRT slot in place.')),
 				E('div', { 'class': 'cbi-value' }, [
-					E('label', { 'class': 'cbi-value-title', 'for': 'zte-fwslot-upgrade-target' }, _('Target Slot Policy')),
+					E('label', { 'class': 'cbi-value-title', 'for': 'zte-fwslot-upgrade-target' }, _('Target Slot')),
 					E('div', { 'class': 'cbi-value-field' }, [
-						selectEl,
-						unsavedBadge
+						E('div', { 'class': 'zte-fwslot-target-row' }, [
+							selectEl,
+							E('button', {
+								'type': 'button',
+								'class': 'btn cbi-button cbi-button-save important',
+								'click': ui.createHandlerFn(this, 'handleSaveTarget', selectEl, info, refreshSavedState)
+							}, _('Save')),
+							unsavedBadge
+						]),
+						warnLine
 					])
-				]),
-				previewHost,
-				compatHint,
-				E('div', { 'style': 'margin-top:14px;display:flex;justify-content:flex-end;' }, [
-					E('button', {
-						'type': 'button',
-						'class': 'btn cbi-button cbi-button-save important',
-						'click': ui.createHandlerFn(this, 'handleSaveTarget', selectEl, info, refreshSavedState)
-					}, _('Save target slot setting'))
 				])
 			])
 		]);
