@@ -2,59 +2,55 @@
 
 . /etc/openwrt_release
 
-CPUINFO_PATH="/proc/cpuinfo"
-CPUFREQ_PATH="/sys/devices/system/cpu/cpufreq/policy0/cpuinfo_cur_freq"
-
-cpu_arch="$(awk -F ': ' '/model name/ {print $2; exit}' "$CPUINFO_PATH" 2>/dev/null)"
-if [ -z "$cpu_arch" ]; then
-	cpu_part="$(awk -F ': ' '/CPU part/ {print tolower($2); exit}' "$CPUINFO_PATH" 2>/dev/null)"
-	case "$cpu_part" in
-	0xd03) cpu_arch="ARMv8 Cortex-A53" ;;
-	0xd04) cpu_arch="ARMv8 Cortex-A35" ;;
-	0xd05) cpu_arch="ARMv8 Cortex-A55" ;;
-	0xd07) cpu_arch="ARMv8 Cortex-A57" ;;
-	0xd08) cpu_arch="ARMv8 Cortex-A72" ;;
-	0xd09) cpu_arch="ARMv8 Cortex-A73" ;;
-	0xd0a) cpu_arch="ARMv8 Cortex-A75" ;;
-	0xd0b) cpu_arch="ARMv8 Cortex-A76" ;;
-	0xd41) cpu_arch="ARMv8 Cortex-A78" ;;
-	*)
-		cpu_arch_ver="$(awk -F ': ' '/CPU architecture/ {print $2; exit}' "$CPUINFO_PATH" 2>/dev/null)"
-		if [ "$cpu_arch_ver" = "8" ]; then
-			cpu_arch="ARMv8 Processor"
-		else
-			cpu_arch="$(uname -m 2>/dev/null || echo 'N/A')"
-		fi
-		;;
-	esac
-fi
-
-case "$DISTRIB_TARGET" in
-x86/*)
-	cpu_cores="$(cat "$CPUINFO_PATH" 2>/dev/null | awk -F ': ' '/cpu cores/ {print $2}' | head -n1)C $(grep -c "processor" "$CPUINFO_PATH")T"
-	;;
-*)
-	cpu_cores="$(grep -c "processor" "$CPUINFO_PATH")"
-	;;
-esac
+awk -F '[[:space:]]*:[[:space:]]*' -v target="$DISTRIB_TARGET" -v machine="$(uname -m 2>/dev/null || echo '?')" '
+	$1 == "processor" { threads++ }
+	$1 == "model name" && !model { model = $2 }
+	$1 == "CPU part" && !part { part = tolower($2) }
+	$1 == "CPU architecture" && !arch { arch = $2 }
+	$1 == "physical id" { socket = $2 }
+	$1 == "core id" { cores[socket ":" $2] = 1 }
+	$1 == "cpu cores" && !count { count = $2 }
+	$1 == "cpu MHz" && !mhz { mhz = $2 }
+	END {
+		if (!model) {
+			if (part == "0xd03") model = "ARMv8 Cortex-A53"
+			else if (part == "0xd04") model = "ARMv8 Cortex-A35"
+			else if (part == "0xd05") model = "ARMv8 Cortex-A55"
+			else if (part == "0xd07") model = "ARMv8 Cortex-A57"
+			else if (part == "0xd08") model = "ARMv8 Cortex-A72"
+			else if (part == "0xd09") model = "ARMv8 Cortex-A73"
+			else if (part == "0xd0a") model = "ARMv8 Cortex-A75"
+			else if (part == "0xd0b") model = "ARMv8 Cortex-A76"
+			else if (part == "0xd41") model = "ARMv8 Cortex-A78"
+			else if (arch == "8") model = "ARMv8 Processor"
+			else model = machine
+		}
+		printf "%s x ", model ? model : "?"
+		if (target ~ /^x86\//) {
+			for (c in cores) n++
+			printf "%dC %dT", n ? n : (count ? count : threads), threads
+			if (mhz > 0) printf " (%.1fMHz)", mhz
+		} else {
+			printf "%d", threads
+		}
+	}
+' /proc/cpuinfo
 
 case "$DISTRIB_TARGET" in
+x86/*) exit 0 ;;
 bcm27xx/*)
-	cpu_freq="$(( $(vcgencmd measure_clock arm | awk -F '=' '{print $2}') / 1000000 ))MHz"
+	vcgencmd measure_clock arm | awk -F= '$2 ~ /^[0-9]+$/ && $2 > 0 {printf " (%.1fMHz)", $2 / 1000000}'
 	;;
 bcm53xx/*)
-	cpu_freq="$(nvram get clkfreq | awk -F ',' '{print $1}')MHz"
-	;;
-x86/*)
-	cpu_freq="$(cat "$CPUINFO_PATH" 2>/dev/null | awk -F ': ' '/cpu MHz/ {print $2}' | head -n1)MHz"
+	nvram get clkfreq | awk -F, '$1 ~ /^[0-9]+$/ && $1 > 0 {printf " (%sMHz)", $1}'
 	;;
 *)
-	cpu_freq="$(cat "$CPUFREQ_PATH" 2>/dev/null | awk '{printf("%.1fMHz", $0 / 1000)}')"
+	for policy in /sys/devices/system/cpu/cpufreq/policy[0-9]*; do
+		read -r freq 2>/dev/null < "$policy/cpuinfo_cur_freq" ||
+			read -r freq 2>/dev/null < "$policy/scaling_cur_freq" || continue
+		echo "$freq"
+	done | awk '/^[0-9]+$/ && $1 > 0 {
+		printf "%s%.1fMHz", n++ ? " " : " (", $1 / 1000
+	} END { if (n) printf ")" }'
 	;;
 esac
-
-if [ -n "$cpu_freq" ]; then
-	echo -n "$cpu_arch x $cpu_cores ($cpu_freq)"
-else
-	echo -n "$cpu_arch x $cpu_cores"
-fi
