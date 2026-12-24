@@ -1,0 +1,102 @@
+From: ViKing <viking.yfy@qq.com>
+Date: Thu, 24 Dec 2026 13:49:23 +0800
+Subject: [PATCH] net: ppe: space repeated hardware add rejections
+
+Under sustained mixed traffic a direction may be rejected repeatedly
+even while its peer is offloaded. Limit redundant setup and MMIO on
+unchanged full buckets without penalizing the first retry. Allow the
+next refresh as soon as any owned row is released, and bound the delay
+even if no row is freed. Never treat a deferred direction as installed.
+
+Signed-off-by: ViKing <viking.yfy@qq.com>
+
+--- a/drivers/net/ethernet/qualcomm/ppe/ppe_flowtable.c
++++ b/drivers/net/ethernet/qualcomm/ppe/ppe_flowtable.c
+@@ -21,0 +22 @@
++#include <linux/jiffies.h>
+@@ -404,0 +406,10 @@
++/* Direct-mapped hints only. A collision allows an earlier retry. */
++struct ppe_ft_retry {
++	unsigned long cookie;
++	u32 generation;
++	u32 next;
++};
++
++#define PPE_FT_RETRY_BITS	8
++#define PPE_FT_RETRY_DELAY	(4 * HZ)
++
+@@ -432,0 +444,3 @@
++	struct ppe_ft_retry retries[1 << PPE_FT_RETRY_BITS];
++	u32 slot_generation;
++	unsigned long add_deferred;
+@@ -2691,0 +2706,49 @@
++/* A hardware add can fail repeatedly while both candidate buckets are
++ * occupied. Keep the first refresh immediate. After another rejection
++ * defer this direction until a slot is released or the timer expires.
++ * The cookie is an opaque per-direction ID, never a retained reference.
++ */
++static struct ppe_ft_retry *ppe_ft_retry_slot(struct ppe_flowtable *ft,
++					      unsigned long cookie)
++{
++	lockdep_assert_held(&ft->lock);
++	return &ft->retries[hash_long(cookie, PPE_FT_RETRY_BITS)];
++}
++
++static bool ppe_ft_defer_add(struct ppe_flowtable *ft, unsigned long cookie)
++{
++	struct ppe_ft_retry *slot = ppe_ft_retry_slot(ft, cookie);
++	u32 left = slot->next - (u32)jiffies;
++
++	if (!cookie || slot->cookie != cookie ||
++	    slot->generation != ft->slot_generation ||
++	    !left || left > PPE_FT_RETRY_DELAY)
++		return false;
++
++	ft->add_deferred++;
++	return true;
++}
++
++static void ppe_ft_add_rejected(struct ppe_flowtable *ft, unsigned long cookie)
++{
++	struct ppe_ft_retry *slot = ppe_ft_retry_slot(ft, cookie);
++	u32 now = jiffies;
++	bool repeated;
++
++	repeated = slot->cookie == cookie &&
++		   slot->generation == ft->slot_generation &&
++		   now - slot->next <= PPE_FT_RETRY_DELAY;
++
++	slot->cookie = cookie;
++	slot->generation = ft->slot_generation;
++	slot->next = repeated ? now + PPE_FT_RETRY_DELAY : now;
++}
++
++static void ppe_ft_retry_clear(struct ppe_flowtable *ft, unsigned long cookie)
++{
++	struct ppe_ft_retry *slot = ppe_ft_retry_slot(ft, cookie);
++
++	if (slot->cookie == cookie)
++		slot->cookie = 0;
++}
++
+@@ -2698 +2761 @@
+-	    ft->flow_owners[flow->index] == flow)
++	    ft->flow_owners[flow->index] == flow) {
+@@ -2699,0 +2763,2 @@
++		ft->slot_generation++;
++	}
+@@ -3201,0 +3267,4 @@
++	if (ppe_ft_defer_add(ft, f->cookie)) {
++		mutex_unlock(&ft->lock);
++		return -EAGAIN;
++	}
+@@ -4325,0 +4395,3 @@
++		if (ret == -ENOENT && operation.result_valid &&
++		    (operation.result & PPE_FLOW_OP_RSLT_FAIL))
++			ppe_ft_add_rejected(ft, flow->cookie);
+@@ -4327,0 +4400 @@
++	ppe_ft_retry_clear(ft, flow->cookie);
+@@ -4503,0 +4577 @@
++	ppe_ft_retry_clear(ft, f->cookie);
+@@ -4857,0 +4932 @@
++	seq_printf(seq, "flow_add deferred:%lu\n", ft->add_deferred);

@@ -1,8 +1,8 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=qca-ppe-qos
-PKG_VERSION:=20261220
-PKG_RELEASE:=1
+PKG_VERSION:=20261224
+PKG_RELEASE:=4
 PKG_LICENSE:=GPL-2.0-only
 PKG_MAINTAINER:=Julius Bairaktaris <julius@bairaktaris.de>
 
@@ -15,7 +15,7 @@ define Package/qca-ppe-qos
   CATEGORY:=Network
   TITLE:=Qualcomm PPE hardware QoS
   DEPENDS:=@(TARGET_qualcommax_ipq807x||TARGET_qualcommax_ipq60xx||TARGET_qualcommbe) \
-	+tc +kmod-sched-core +ucode +ucode-mod-fs +ucode-mod-uci \
+	+tc +kmod-sched-core +nftables-json +TARGET_qualcommax:ubus +ucode +ucode-mod-fs +ucode-mod-uci \
 	+KERNEL_DCB:dcb +TARGET_qualcommax:kmod-sched-flower \
 	+TARGET_qualcommax:kmod-sched-act-pedit +TARGET_qualcommax:kmod-sched-prio \
 	+TARGET_qualcommax:kmod-sched-ets +TARGET_qualcommax:kmod-sched-mqprio \
@@ -25,9 +25,8 @@ define Package/qca-ppe-qos
 endef
 
 define Package/qca-ppe-qos/description
-Configures AX PPE hardware classifiers and BE physical-port TBF shapers.
-BE shaping verifies hardware acceptance and preserves other root qdiscs.
-AX classifiers can be used alongside a separate rate-shaping service.
+Configures AX switch classifiers, BE flow priorities and Wi-Fi policy.
+Both platforms verify hardware port limits and preserve other root qdiscs.
 endef
 
 define Build/Compile

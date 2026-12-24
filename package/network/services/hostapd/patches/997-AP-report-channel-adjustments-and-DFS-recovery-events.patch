@@ -20,7 +20,7 @@ Signed-off-by: ViKing <viking.yfy@qq.com>
  	struct mesh_conf *mconf;
 --- a/src/ap/hostapd.c
 +++ b/src/ap/hostapd.c
-@@ -5980,6 +5980,8 @@
+@@ -5972,6 +5972,8 @@
  		   iface->conf ? iface->conf->bss[0]->iface : "N/A",
  		   hostapd_state_text(iface->state), hostapd_state_text(s));
  	iface->state = s;
