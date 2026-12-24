@@ -9,7 +9,6 @@ awk -F '[[:space:]]*:[[:space:]]*' -v target="$DISTRIB_TARGET" -v machine="$(una
 	$1 == "CPU architecture" && !arch { arch = $2 }
 	$1 == "physical id" { socket = $2 }
 	$1 == "core id" { cores[socket ":" $2] = 1 }
-	$1 == "cpu cores" && !count { count = $2 }
 	$1 == "cpu MHz" && !mhz { mhz = $2 }
 	END {
 		if (!model) {
@@ -28,7 +27,8 @@ awk -F '[[:space:]]*:[[:space:]]*' -v target="$DISTRIB_TARGET" -v machine="$(una
 		printf "%s x ", model ? model : "?"
 		if (target ~ /^x86\//) {
 			for (c in cores) n++
-			printf "%dC %dT", n ? n : (count ? count : threads), threads
+			if (n) printf "%dC ", n
+			printf "%dT", threads
 			if (mhz > 0) printf " (%.1fMHz)", mhz
 		} else {
 			printf "%d", threads
@@ -46,8 +46,7 @@ bcm53xx/*)
 	;;
 *)
 	for policy in /sys/devices/system/cpu/cpufreq/policy[0-9]*; do
-		read -r freq 2>/dev/null < "$policy/cpuinfo_cur_freq" ||
-			read -r freq 2>/dev/null < "$policy/scaling_cur_freq" || continue
+		read -r freq 2>/dev/null < "$policy/scaling_cur_freq" || continue
 		echo "$freq"
 	done | awk '/^[0-9]+$/ && $1 > 0 {
 		printf "%s%.1fMHz", n++ ? " " : " (", $1 / 1000
